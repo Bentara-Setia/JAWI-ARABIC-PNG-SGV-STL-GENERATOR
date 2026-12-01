@@ -13,7 +13,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- OpenType.js 2.x untuk shaping Arab/Jawi dan pembinaan laluan vektor sebenar (<path>) bagi SVG & 3D STL -->
-    <script src="https://cdn.jsdelivr.net/npm/opentype.js@2.0.0/dist/opentype.min.js"></script>
+    <script src="https://opentype.js.org/dist/opentype.min.js" onerror="window.__opentypeLoadFailed=true"></script>
     <!-- Three.js, OrbitControls & STLExporter untuk Pratonton & Eksport 3D STL -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
@@ -524,15 +524,25 @@
             if (badge) badge.textContent = `Memuatkan Fon ${requestedName}...`;
             const url = FONT_TTF_URLS[requestedName];
             vectorFontPromises[requestedName] = new Promise((resolve, reject) => {
-                if (!window.opentype || typeof opentype.load !== 'function') {
+                if (!window.opentype || typeof window.opentype.load !== 'function') {
                     delete vectorFontPromises[requestedName];
-                    reject(new Error('Pustaka OpenType.js tidak berjaya dimuatkan.'));
+                    reject(new Error('Pustaka OpenType.js tidak dimuatkan. Semak sambungan internet atau sekatan CDN.'));
                     return;
                 }
-                opentype.load(url, (err, font) => {
+                let settled = false;
+                const timeoutId = window.setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    delete vectorFontPromises[requestedName];
+                    reject(new Error(`Masa tamat ketika memuatkan fon ${requestedName}. Cuba muat semula halaman.`));
+                }, 25000);
+                window.opentype.load(url, (err, font) => {
+                    if (settled) return;
+                    settled = true;
+                    window.clearTimeout(timeoutId);
                     if (err || !font) {
                         delete vectorFontPromises[requestedName];
-                        reject(err || new Error(`Fon ${requestedName} gagal dimuatkan.`));
+                        reject(new Error(`Fon ${requestedName} gagal dimuatkan: ${err?.message || 'fail fon tidak dapat dibaca'}`));
                         return;
                     }
                     vectorFontCache[requestedName] = font;
@@ -1072,18 +1082,25 @@ Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
             };
 
             const data = await fetchWithRetry(apiUrl, payload);
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!rawText) throw new Error('Tiada respons dari Gemini');
-            return JSON.parse(rawText);
+            const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
+            if (!rawText) {
+                const blockReason = data?.promptFeedback?.blockReason;
+                throw new Error(blockReason ? `Permintaan disekat oleh Gemini (${blockReason}).` : 'Gemini tidak memulangkan teks penukaran.');
+            }
+            const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+            try { return JSON.parse(cleaned); }
+            catch (_) { throw new Error('Format jawapan Gemini bukan JSON yang sah. Cuba tekan Tukar sekali lagi.'); }
         }
 
         async function fetchWithRetry(url, payload, maxRetries = 3, baseDelay = 1000) {
+            let lastError;
             for (let attempt = 0; attempt < maxRetries; attempt++) {
                 try {
                     const res = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                         cache: 'no-store',
+                        credentials: 'same-origin',
                         body: JSON.stringify(payload)
                     });
                     const responseText = await res.text();
@@ -1091,15 +1108,29 @@ Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
                     try { data = responseText ? JSON.parse(responseText) : null; } catch (_) {}
                     if (!res.ok) {
                         const detail = data?.error?.message || data?.message || responseText || `HTTP ${res.status}`;
-                        throw new Error(detail);
+                        if (res.status === 405) {
+                            throw new Error('HTTP 405: Cloudflare tidak menjalankan POST pada /api/gemini. Pastikan fail berada tepat di functions/api/gemini.js dan deploy menggunakan Git integration.');
+                        }
+                        if (res.status === 404) {
+                            throw new Error('HTTP 404: Laluan /api/gemini tidak ditemui. Semak nama fail functions/api/gemini.js dan deployment Pages.');
+                        }
+                        const err = new Error(`HTTP ${res.status}: ${detail}`);
+                        err.status = res.status;
+                        if (res.status >= 400 && res.status < 500) throw err;
+                        throw err;
                     }
-                    if (!data) throw new Error('Pelayan memulangkan respons yang bukan JSON.');
+                    if (!data) throw new Error('Pelayan memulangkan respons bukan JSON. Semak bahawa /api/gemini menghala ke Cloudflare Function.');
                     return data;
                 } catch (err) {
+                    lastError = err;
+                    // Do not retry client/configuration errors such as 400, 401, 403, 404 or 405.
+                    if (err.status && err.status >= 400 && err.status < 500) throw err;
+                    if (String(err.message || '').includes('HTTP 405') || String(err.message || '').includes('HTTP 404')) throw err;
                     if (attempt === maxRetries - 1) throw err;
                     await new Promise(r => setTimeout(r, baseDelay * Math.pow(2, attempt)));
                 }
             }
+            throw lastError || new Error('Permintaan gagal tanpa respons pelayan.');
         }
 
         // =========================================================================
@@ -1545,11 +1576,14 @@ ${pathNodes.join('\n')}
             updateSTLBaseplateHint();
 
             document.getElementById('stl-modal').classList.remove('hidden');
-            initThreeJSViewer();
-
-            setTimeout(() => {
-                rebuild3DPreview();
-            }, 80);
+            try {
+                if (!window.THREE) throw new Error('Pustaka Three.js tidak dimuatkan. Semak sambungan internet atau sekatan CDN.');
+                initThreeJSViewer();
+                setTimeout(() => rebuild3DPreview(), 80);
+            } catch (viewerError) {
+                console.error('STL viewer init error:', viewerError);
+                showToast('Pratonton STL gagal dimulakan: ' + (viewerError.message || 'Ralat Three.js.'), 'error');
+            }
         }
 
         function closeSTLModal() {
