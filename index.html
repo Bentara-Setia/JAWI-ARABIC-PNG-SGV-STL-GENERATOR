@@ -75,7 +75,7 @@
                     </div>
                     <div>
                         <div class="inline-flex flex-wrap items-center justify-center md:justify-start gap-2 bg-white/15 px-3 py-0.5 rounded-full text-xs font-semibold text-sky-50 mb-1.5">
-                            <span>Kamus Dewan (DBP) Terkini</span>
+                            <span>Enjin Kamus Tempatan</span>
                             <span>•</span>
                             <span>10 Ruangan Luas Serentak</span>
                             <span>•</span>
@@ -130,7 +130,7 @@
                 <button id="btn-convert-all" type="button" onclick="convertAllRowsAI()" 
                     class="w-full lg:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-[0.99] cursor-pointer">
                     <i data-lucide="sparkles" class="w-5 h-5"></i>
-                    <span id="btn-convert-all-text">Tukar Semua 10 Kotak (Jawi & Arab)</span>
+                    <span id="btn-convert-all-text">Tukar Semua 10 Kotak (Setempat)</span>
                 </button>
             </div>
 
@@ -192,6 +192,12 @@
                         <option value="Cairo">Cairo (Gaya Kufi Tegas)</option>
                     </select>
                     <p class="text-[11px] text-emerald-700/80 mt-2">Menyokong sambungan Jawi & baris.</p>
+                    <label for="arabic-conversion-mode" class="block text-xs font-extrabold text-emerald-900 mt-3">Kaedah tulisan Arab</label>
+                    <select id="arabic-conversion-mode" class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 mt-1">
+                        <option value="transliteration" selected>Transliterasi (ikut bunyi Rumi)</option>
+                        <option value="translation">Terjemahan (frasa dalam kamus sahaja)</option>
+                    </select>
+                    <p class="text-[10px] text-emerald-800 mt-1">Terjemahan luar talian terhad kepada frasa yang tersedia; perkataan lain tidak akan direka.</p>
                 </div>
 
                 <!-- 4. Warna Tulisan -->
@@ -442,7 +448,7 @@
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <p class="font-semibold text-slate-700">Studio Rumi ke Jawi (Kamus Dewan / DBP) & Arab Berbaris</p>
+            <p class="font-semibold text-slate-700">Studio Rumi ke Jawi & Arab Berbaris</p>
             <p>Paparan Suntingan Luas • 10 Input Serentak • Muat Turun Berasingan & Gabungan 1 Fail (PNG, SVG, 3D STL)</p>
         </div>
     </footer>
@@ -618,7 +624,7 @@
                                 <div class="flex items-center justify-between mb-2.5">
                                     <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-2">
                                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                                        Tulisan Jawi (Kamus Dewan / DBP)
+                                        Tulisan Jawi (Kamus Tempatan)
                                     </span>
                                     <button type="button" onclick="copyText('jawi-${i}')" 
                                         class="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-100 hover:bg-emerald-200/80 px-3 py-1 rounded-xl transition cursor-pointer">
@@ -912,225 +918,130 @@
         }
 
         // =========================================================================
-        // PENUKARAN PANTAS TEMPATAN & PENUKARAN TEPAT KAMUS DEWAN (GEMINI API)
+        // ENJIN PENUKARAN TEMPATAN (TANPA GEMINI / TANPA API)
+        // Nota: kamus terbina ialah senarai terhad, bukan salinan rasmi DBP.
+        // Perkataan yang tiada dalam kamus ditransliterasi sebagai draf dan perlu disemak.
         // =========================================================================
-        const kamusAsasDBP = {
-            'selamat': 'سلامت', 'datang': 'داتڠ', 'ke': 'ك', 'negeri': 'نڬري',
-            'kelantan': 'كلنتن', 'darul': 'دار', 'naim': 'النعيم', 'malaysia': 'مليسيا',
-            'terima': 'تريما', 'kasih': 'كاسيه', 'dengan': 'دڠن', 'nama': 'نام',
-            'allah': 'الله', 'yang': 'يڠ', 'maha': 'مها', 'pemurah': 'ڤموره',
-            'lagi': 'لاڬي', 'penyayang': 'ڤڽايڠ', 'ilmu': 'علمو', 'pelita': 'ڤليتا',
-            'hidup': 'هيدوڤ', 'budi': 'بودي', 'bahasa': 'بهاس', 'budaya': 'بودايا',
-            'kita': 'كيت', 'masjid': 'مسجد', 'sultan': 'سلطان', 'ismail': 'إسماعيل',
-            'petra': 'ڤيترا', 'sekolah': 'سكوله', 'kebangsaan': 'كبڠساءن', 'kota': 'كوت',
-            'bharu': 'بهارو', 'pendidikan': 'ڤنديديقن', 'memacu': 'مماچو', 'kemajuan': 'كماجوان',
-            'negara': 'نڬارا', 'kebersihan': 'كبرسيهن', 'sebahagian': 'سبهاڬين',
-            'daripada': 'درڤد', 'iman': 'ايمان', 'hari': 'هاري', 'raya': 'راي',
-            'aidilfitri': 'عيد الفطري', 'maaf': 'معاف', 'zahir': 'ظاهر', 'dan': 'دان',
-            'batin': 'باطن', 'atas': 'اتس', 'kerjasama': 'كرجاسام', 'anda': 'اندا'
+        const kamusJawiTempatan = {
+            'selamat':'سلامت','datang':'داتڠ','ke':'ك','negeri':'نڬري',
+            'kelantan':'كلنتن','darul':'دار','naim':'نعيم','malaysia':'مليسيا',
+            'terima':'تريما','kasih':'كاسيه','dengan':'دڠن','nama':'نام',
+            'allah':'الله','yang':'يڠ','maha':'مها','pemurah':'ڤموره',
+            'lagi':'لاڬي','penyayang':'ڤڽايڠ','ilmu':'علمو','pelita':'ڤليتا',
+            'hidup':'هيدوڤ','budi':'بودي','bahasa':'بهاس','budaya':'بودايا',
+            'kita':'كيت','masjid':'مسجد','sultan':'سلطان','ismail':'إسماعيل',
+            'petra':'ڤيترا','sekolah':'سكوله','kebangsaan':'كبڠساءن','kota':'كوت',
+            'bharu':'بهارو','pendidikan':'ڤنديديقن','memacu':'مماچو','kemajuan':'كماجوان',
+            'negara':'نڬارا','kebersihan':'كبرسيهن','sebahagian':'سبهاڬين',
+            'daripada':'درڤد','iman':'ايمان','hari':'هاري','raya':'راي',
+            'aidilfitri':'عيدالفطري','maaf':'معاف','zahir':'ظاهر','dan':'دان',
+            'batin':'باطن','atas':'اتس','kerjasama':'كرجاسام','anda':'اندا'
         };
+
+        // Frasa terjemahan Arab yang disemak secara manual. Ini bukan penterjemah umum.
+        const kamusFrasaArab = {
+            'selamat datang':'مَرْحَبًا بِكُمْ',
+            'terima kasih':'شُكْرًا',
+            'dengan nama allah yang maha pemurah lagi maha penyayang':'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+            'ilmu pelita hidup':'الْعِلْمُ نُورُ الْحَيَاةِ',
+            'budi bahasa budaya kita':'الْأَدَبُ وَحُسْنُ الْكَلَامِ مِنْ ثَقَافَتِنَا',
+            'kebersihan sebahagian daripada iman':'النَّظَافَةُ مِنَ الْإِيمَانِ'
+        };
+
+        function transliterasiArab(text) {
+            const digraphs = [
+                [/ng/gi,'نغ'], [/ny/gi,'ني'], [/sy/gi,'ش'], [/kh/gi,'خ'],
+                [/gh/gi,'غ'], [/th/gi,'ث'], [/dz/gi,'ذ'], [/zh/gi,'ز']
+            ];
+            let value = String(text || '').toLowerCase();
+            digraphs.forEach(([pattern, replacement]) => value = value.replace(pattern, replacement));
+            const map = {
+                a:'ا',b:'ب',c:'چ',d:'د',e:'ي',f:'ف',g:'ڬ',h:'ه',i:'ي',
+                j:'ج',k:'ك',l:'ل',m:'م',n:'ن',o:'و',p:'ڤ',q:'ق',r:'ر',
+                s:'س',t:'ت',u:'و',v:'ۏ',w:'و',x:'كس',y:'ي',z:'ز',
+                "'":'ء','-':'-'
+            };
+            return Array.from(value).map(ch => {
+                if (/\s/.test(ch)) return ch;
+                if (/[0-9]/.test(ch)) return ch;
+                return map[ch] ?? ch;
+            }).join('');
+        }
+
+        function tukarJawi(text) {
+            return String(text || '').split(/(\s+)/).map(token => {
+                if (!token || /^\s+$/.test(token)) return token;
+                const clean = token.toLowerCase().replace(/[.,!?;:()[\]{}"]/g, '');
+                const known = kamusJawiTempatan[clean];
+                if (known) return known;
+                // Transliterasi anggaran untuk perkataan yang tiada dalam kamus.
+                let draft = clean.replace(/ng/g,'ڠ').replace(/ny/g,'ڽ')
+                    .replace(/sy/g,'ش').replace(/kh/g,'خ').replace(/gh/g,'غ')
+                    .replace(/ch/g,'چ').replace(/c/g,'چ').replace(/p/g,'ڤ')
+                    .replace(/g/g,'ڬ').replace(/v/g,'ۏ');
+                const map = {a:'ا',b:'ب',d:'د',e:'ي',f:'ف',h:'ه',i:'ي',j:'ج',
+                    k:'ك',l:'ل',m:'م',n:'ن',o:'و',q:'ق',r:'ر',s:'س',t:'ت',
+                    u:'و',w:'و',x:'كس',y:'ي',z:'ز'};
+                return Array.from(draft).map(ch => map[ch] ?? ch).join('');
+            }).join('');
+        }
+
+        function tukarArab(text) {
+            const mode = document.getElementById('arabic-conversion-mode')?.value || 'transliteration';
+            const key = String(text || '').toLowerCase().replace(/\s+/g,' ').trim();
+            if (mode === 'translation') {
+                if (kamusFrasaArab[key]) return { text: kamusFrasaArab[key], exact: true };
+                return { text: '', exact: false };
+            }
+            return { text: transliterasiArab(text), exact: false };
+        }
 
         function onRumiInput(rowIndex) {
             const val = document.getElementById(`rumi-${rowIndex}`).value;
-            if (!val.trim()) {
-                document.getElementById(`jawi-${rowIndex}`).value = '';
-                document.getElementById(`arabic-${rowIndex}`).value = '';
-                return;
-            }
-            const tokens = val.split(/(\s+)/);
-            const draft = tokens.map(t => {
-                if (/\s+/.test(t)) return t;
-                const clean = t.toLowerCase().replace(/[^a-z0-9'-]/g, '');
-                if (kamusAsasDBP[clean]) return kamusAsasDBP[clean];
-                let s = clean
-                    .replace(/ny/g, 'ڽ').replace(/ng/g, 'ڠ').replace(/sy/g, 'ش')
-                    .replace(/kh/g, 'خ').replace(/gh/g, 'غ').replace(/th/g, 'ث').replace(/ch/g, 'چ')
-                    .replace(/^a/, 'ا').replace(/^e/, 'اي').replace(/^i/, 'اي').replace(/^o/, 'او').replace(/^u/, 'او');
-                const map = {
-                    'a':'ا','b':'ب','c':'چ','d':'د','e':'','f':'ف','g':'ڬ','h':'ه','i':'ي',
-                    'j':'ج','k':'ك','l':'ل','m':'م','n':'ن','o':'و','p':'ڤ','q':'ق','r':'ر',
-                    's':'س','t':'ت','u':'و','v':'ۏ','w':'و','x':'كس','y':'ي','z':'ز'
-                };
-                let out = '';
-                for (let idx = 0; idx < s.length; idx++) {
-                    const ch = s[idx];
-                    if (ch === 'a' && idx > 0 && idx < s.length - 1 && !'aeiou'.includes(s[idx+1])) {
-                        if (idx + 2 < s.length && 'aeiou'.includes(s[idx+2])) out += 'ا';
-                    } else if (map[ch] !== undefined) {
-                        out += map[ch];
-                    } else {
-                        out += ch;
-                    }
-                }
-                if (clean.endsWith('k') && out.endsWith('ك')) out = out.slice(0, -1) + 'ق';
-                return out;
-            }).join('');
-            document.getElementById(`jawi-${rowIndex}`).value = draft;
+            document.getElementById(`jawi-${rowIndex}`).value = val.trim() ? tukarJawi(val) : '';
         }
 
-        const SYSTEM_PROMPT_DBP = `Anda ialah Munsyi Dewan (Pakar Bahasa Melayu & Tulisan Jawi Dewan Bahasa dan Pustaka - DBP Malaysia) serta Pakar Bahasa Arab.
-Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
-1. "jawi": Ejaan Jawi Terkini Kamus Dewan / Pedoman Umum Ejaan Jawi Bahasa Melayu DBP (patuhi hukum Darlung & luar Darlung, pemisahan kata sendi nama 'di'/'ke' vs imbuhan 'di-'/'ke-', ejaan kata serapan Arab yang sebati seperti الله، السلام عليكم، عيد الفطري، معاف، ظاهر، باطن، ejaan kata pinjaman Inggeris baku, huruf khas چ، ڠ، ڤ، ڬ/ݢ، ۏ، ڽ, dan kedudukan hamzah DBP seperti كبڠساءن، كراجاءن).
-2. "arabic": Terjemahan Bahasa Arab Fusha yang fasih & tepat (atau transliterasi tepat bagi nama khas tempat/orang) LENGKAP DENGAN BARIS PENUH (Tashkeel / Harakat: فَتحَة، كَسرَة، ضَمَّة، سُكُون، شَدَّة، تَنوِين) pada setiap huruf.`;
-
-        async function convertSingleRowAI(rowIndex) {
+        function convertSingleRowAI(rowIndex) {
             const rumiText = document.getElementById(`rumi-${rowIndex}`).value.trim();
             if (!rumiText) {
                 showToast(`Sila taip perkataan Rumi pada Baris #${rowIndex} dahulu.`, 'warning');
                 return;
             }
-
-            const btn = document.getElementById(`btn-row-convert-${rowIndex}`);
-            const originalHTML = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full"></span><span>Menukar...</span>`;
-
-            try {
-                const results = await callGeminiBatchConvert([{ index: rowIndex, text: rumiText }]);
-                if (results && results.length > 0) {
-                    const item = results.find(x => Number(x.index) === Number(rowIndex)) || results[0];
-                    if (!item?.jawi || !item?.arabic) {
-                        throw new Error('Respons AI tidak mengandungi kedua-dua tulisan Jawi dan Arab. Sila cuba semula.');
-                    }
-                    document.getElementById(`jawi-${rowIndex}`).value = item.jawi;
-                    document.getElementById(`arabic-${rowIndex}`).value = item.arabic;
-                    showToast(`Baris #${rowIndex} berjaya ditukar kepada Jawi dan Arab.`, 'success');
-                } else {
-                    throw new Error('Gemini tidak memulangkan hasil penukaran.');
-                }
-            } catch (err) {
-                console.error(err);
-                showToast(`Ralat menukar Baris #${rowIndex}: ${err.message || 'Sila cuba lagi.'}`, 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
-                lucide.createIcons();
+            const jawi = tukarJawi(rumiText);
+            const arab = tukarArab(rumiText);
+            document.getElementById(`jawi-${rowIndex}`).value = jawi;
+            if (arab.text) {
+                document.getElementById(`arabic-${rowIndex}`).value = arab.text;
+                showToast(`Baris #${rowIndex} selesai. Semak ejaan Jawi dan Arab sebelum eksport.`, 'success');
+            } else {
+                document.getElementById(`arabic-${rowIndex}`).value = '';
+                showToast('Terjemahan frasa ini belum ada dalam kamus luar talian. Pilih Transliterasi Arab atau sunting kotak Arab secara manual.', 'warning');
             }
         }
 
-        async function convertAllRowsAI() {
-            const itemsToConvert = [];
+        function convertAllRowsAI() {
+            const rows = [];
             for (let i = 1; i <= TOTAL_ROWS; i++) {
-                const txt = document.getElementById(`rumi-${i}`).value.trim();
-                if (txt) {
-                    itemsToConvert.push({ index: i, text: txt });
-                }
+                const text = document.getElementById(`rumi-${i}`).value.trim();
+                if (text) rows.push({ index:i, text });
             }
-
-            if (itemsToConvert.length === 0) {
+            if (!rows.length) {
                 showToast('Sila isi sekurang-kurangnya 1 kotak Rumi terlebih dahulu.', 'warning');
                 return;
             }
-
-            const btn = document.getElementById('btn-convert-all');
-            const btnText = document.getElementById('btn-convert-all-text');
-            btn.disabled = true;
-            btnText.textContent = `Menukar ${itemsToConvert.length} Kotak (Kamus Dewan & Arab)...`;
-
-            try {
-                const results = await callGeminiBatchConvert(itemsToConvert);
-                if (!Array.isArray(results) || !results.length) throw new Error('Tiada data penukaran diterima.');
-                let completeCount = 0;
-                results.forEach(res => {
-                    if (res.index >= 1 && res.index <= TOTAL_ROWS && res.jawi && res.arabic) {
-                        document.getElementById(`jawi-${res.index}`).value = res.jawi;
-                        document.getElementById(`arabic-${res.index}`).value = res.arabic;
-                        completeCount++;
-                    }
-                });
-                if (completeCount !== itemsToConvert.length) {
-                    throw new Error(`Hanya ${completeCount} daripada ${itemsToConvert.length} baris menerima kedua-dua output Jawi dan Arab.`);
-                }
-                showToast(`Selesai! ${completeCount} ruangan ditukar kepada Jawi dan Arab.`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Ralat semasa penukaran serentak: ' + (err.message || 'Sila cuba lagi.'), 'error');
-            } finally {
-                btn.disabled = false;
-                btnText.textContent = 'Tukar Semua 10 Kotak (Jawi & Arab)';
+            const mode = document.getElementById('arabic-conversion-mode')?.value || 'transliteration';
+            let converted = 0, missing = 0;
+            rows.forEach(row => {
+                document.getElementById(`jawi-${row.index}`).value = tukarJawi(row.text);
+                const arab = tukarArab(row.text);
+                document.getElementById(`arabic-${row.index}`).value = arab.text;
+                if (arab.text) converted++; else missing++;
+            });
+            if (mode === 'translation' && missing) {
+                showToast(`${converted} frasa Arab ditemui. ${missing} frasa tiada dalam kamus terjemahan luar talian; kotak Arab dikosongkan untuk elak terjemahan rekaan.`, 'warning');
+            } else {
+                showToast(`${rows.length} ruangan diproses secara setempat. Semak hasil sebelum digunakan.`, 'success');
             }
-        }
-
-        async function callGeminiBatchConvert(items) {
-            // API key disimpan sebagai Cloudflare Pages Secret, bukan dalam HTML.
-            const apiUrl = '/api/gemini';
-
-            const payload = {
-                contents: [{
-                    parts: [{
-                        text: `Tukarkan senarai teks Rumi berikut kepada Jawi (Kamus Dewan terkini) dan Arab (berbaris penuh):\n${JSON.stringify(items)}`
-                    }]
-                }],
-                systemInstruction: {
-                    parts: [{ text: SYSTEM_PROMPT_DBP }]
-                },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "ARRAY",
-                        items: {
-                            type: "OBJECT",
-                            properties: {
-                                index: { type: "INTEGER" },
-                                jawi: { type: "STRING" },
-                                arabic: { type: "STRING" }
-                            },
-                            required: ["index", "jawi", "arabic"]
-                        }
-                    }
-                }
-            };
-
-            const data = await fetchWithRetry(apiUrl, payload);
-            const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
-            if (!rawText) {
-                const blockReason = data?.promptFeedback?.blockReason;
-                throw new Error(blockReason ? `Permintaan disekat oleh Gemini (${blockReason}).` : 'Gemini tidak memulangkan teks penukaran.');
-            }
-            const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-            try { return JSON.parse(cleaned); }
-            catch (_) { throw new Error('Format jawapan Gemini bukan JSON yang sah. Cuba tekan Tukar sekali lagi.'); }
-        }
-
-        async function fetchWithRetry(url, payload, maxRetries = 3, baseDelay = 1000) {
-            let lastError;
-            for (let attempt = 0; attempt < maxRetries; attempt++) {
-                try {
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        cache: 'no-store',
-                        credentials: 'same-origin',
-                        body: JSON.stringify(payload)
-                    });
-                    const responseText = await res.text();
-                    let data = null;
-                    try { data = responseText ? JSON.parse(responseText) : null; } catch (_) {}
-                    if (!res.ok) {
-                        const detail = data?.error?.message || data?.message || responseText || `HTTP ${res.status}`;
-                        if (res.status === 405) {
-                            throw new Error('HTTP 405: Cloudflare tidak menjalankan POST pada /api/gemini. Pastikan fail berada tepat di functions/api/gemini.js dan deploy menggunakan Git integration.');
-                        }
-                        if (res.status === 404) {
-                            throw new Error('HTTP 404: Laluan /api/gemini tidak ditemui. Semak nama fail functions/api/gemini.js dan deployment Pages.');
-                        }
-                        const err = new Error(`HTTP ${res.status}: ${detail}`);
-                        err.status = res.status;
-                        if (res.status >= 400 && res.status < 500) throw err;
-                        throw err;
-                    }
-                    if (!data) throw new Error('Pelayan memulangkan respons bukan JSON. Semak bahawa /api/gemini menghala ke Cloudflare Function.');
-                    return data;
-                } catch (err) {
-                    lastError = err;
-                    // Do not retry client/configuration errors such as 400, 401, 403, 404 or 405.
-                    if (err.status && err.status >= 400 && err.status < 500) throw err;
-                    if (String(err.message || '').includes('HTTP 405') || String(err.message || '').includes('HTTP 404')) throw err;
-                    if (attempt === maxRetries - 1) throw err;
-                    await new Promise(r => setTimeout(r, baseDelay * Math.pow(2, attempt)));
-                }
-            }
-            throw lastError || new Error('Permintaan gagal tanpa respons pelayan.');
         }
 
         // =========================================================================
