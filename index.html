@@ -14,6 +14,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- OpenType.js untuk penukaran tulisan bersambung & baris ke laluan vektor sebenar (<path>) bagi SVG & 3D STL -->
     <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+    <!-- Arabic reshaper: membentuk huruf bersambung untuk enjin vektor -->
+    <script src="https://cdn.jsdelivr.net/npm/js-arabic-reshaper@1.0.0/index.min.js"></script>
     <!-- Three.js, OrbitControls & STLExporter untuk Pratonton & Eksport 3D STL -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
@@ -1084,23 +1086,89 @@ Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
         }
 
         function triggerFileDownload(blobOrDataUrl, filename) {
-            const url = (blobOrDataUrl instanceof Blob)
-                ? URL.createObjectURL(blobOrDataUrl)
-                : blobOrDataUrl;
+            try {
+                if (!blobOrDataUrl) throw new Error('Data fail kosong.');
 
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
+                const blob = blobOrDataUrl instanceof Blob
+                    ? blobOrDataUrl
+                    : new Blob([blobOrDataUrl], { type: 'application/octet-stream' });
 
-            setTimeout(() => {
-                document.body.removeChild(a);
-                if (blobOrDataUrl instanceof Blob) {
+                if (!blob.size) throw new Error('Fail yang dijana kosong.');
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.rel = 'noopener';
+                a.style.position = 'fixed';
+                a.style.left = '-9999px';
+                document.body.appendChild(a);
+
+                // Klik perlu berlaku dalam konteks tindakan pengguna.
+                a.click();
+
+                // Beri pelayar masa mencetuskan muat turun sebelum URL dibatalkan.
+                window.setTimeout(() => {
+                    a.remove();
                     URL.revokeObjectURL(url);
+                }, 10000);
+
+                return true;
+            } catch (err) {
+                console.error('Ralat muat turun:', err);
+                showToast('Muat turun gagal: ' + (err.message || 'Ralat tidak diketahui.'), 'error');
+                return false;
+            }
+        }
+
+        function escapeXML(value) {
+            return String(value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;',
+                '"': '&quot;', "'": '&apos;'
+            }[ch]));
+        }
+
+        // Gunakan pembentukan tulisan Arab jika library tersedia.
+        // Susunan kluster dibalikkan kerana OpenType.js melukis glyph dari kiri ke kanan.
+        function shapeTextForOpenType(text) {
+            let shaped = String(text || '');
+            try {
+                const reshaper = window.Reshaper || window.ArabicReshaper;
+                if (reshaper && typeof reshaper.reshape === 'function') {
+                    shaped = reshaper.reshape(shaped);
+                } else if (reshaper && typeof reshaper.convertArabic === 'function') {
+                    shaped = reshaper.convertArabic(shaped);
                 }
-            }, 1000);
+            } catch (err) {
+                console.warn('Arabic reshaper tidak dapat digunakan; guna teks asal.', err);
+            }
+
+            if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+                const segments = Array.from(
+                    new Intl.Segmenter('ar', { granularity: 'grapheme' }).segment(shaped),
+                    part => part.segment
+                );
+                return segments.reverse().join('');
+            }
+
+            // Fallback: kekalkan tanda baris bersama aksara sebelumnya.
+            const clusters = [];
+            for (const ch of Array.from(shaped)) {
+                if (/[\u064B-\u065F\u0670\u06D6-\u06ED]/u.test(ch) && clusters.length) {
+                    clusters[clusters.length - 1] += ch;
+                } else {
+                    clusters.push(ch);
+                }
+            }
+            return clusters.reverse().join('');
+        }
+
+        function getOpenTypePath(text, x, y, size) {
+            if (!activeVectorFont || typeof activeVectorFont.getPath !== 'function') {
+                throw new Error('Fon vektor belum selesai dimuatkan.');
+            }
+            const visualText = shapeTextForOpenType(text);
+            return activeVectorFont.getPath(visualText, x, y, size);
         }
 
         // =========================================================================
@@ -1266,133 +1334,87 @@ Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
         // EKSPORT SVG VEKTOR SEBENAR (<path> OPENTYPE.JS)
         // =========================================================================
         function buildOpenTypeSVG(items) {
-            const fontSize = parseInt(document.getElementById('font-size-slider').value, 10);
-            const textColor = document.getElementById('text-color-picker').value;
-            const bgColor = document.getElementById('bg-color-picker').value;
+            if (!Array.isArray(items) || !items.length) {
+                throw new Error('Tiada tulisan untuk dibina menjadi SVG.');
+            }
+
+            const fontSize = parseInt(document.getElementById('font-size-slider').value, 10) || 64;
+            const fontName = document.getElementById('font-family-select').value || 'Amiri';
+            const textColor = document.getElementById('text-color-picker').value || '#0f172a';
+            const bgColor = document.getElementById('bg-color-picker').value || '#ffffff';
             const isTransparent = document.getElementById('transparent-bg-toggle').checked;
             const layout = items.length > 1 ? document.getElementById('batch-layout-select').value : 'vertical';
+            const lineHeight = fontSize * 2.2;
+            const pad = Math.max(28, fontSize * 0.65);
+            const gapY = fontSize * 0.7;
+            const gapX = fontSize * 1.2;
 
-            if (!activeVectorFont) {
-                const lineHeight = fontSize * 2.1;
-                const width = Math.max(360, Math.max(...items.map(it => it.text.length)) * fontSize * 0.65);
-                const height = Math.max(120, items.length * lineHeight + fontSize);
-                const bgElem = isTransparent ? '' : `  <rect width="100%" height="100%" fill="${bgColor}" />\n`;
-                const tspans = items.map((it, idx) =>
-                    `<tspan x="50%" dy="${idx === 0 ? 0 : lineHeight}">${it.text.replace(/[<>&'"]/g, '')}</tspan>`
-                ).join('');
-                return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
-${bgElem}  <text x="50%" y="${fontSize * 1.3}" text-anchor="middle" direction="rtl" font-family="Amiri, serif" font-size="${fontSize}" fill="${textColor}">${tspans}</text>
-</svg>`;
-            }
+            // SVG <text> membolehkan enjin pelayar melakukan Arabic shaping,
+            // bidi RTL dan kedudukan harakat dengan betul (berbeza daripada getPath mentah).
+            const safeItems = items.map(item => ({
+                lines: String(item.text || '').split(/\r?\n/).filter(line => line.trim())
+            })).filter(item => item.lines.length);
 
-            const lineHeight = fontSize * 2.15;
-            const gapX = fontSize * 0.9;
-            const gapY = fontSize * 0.6;
-            const padding = Math.max(24, fontSize * 0.45);
+            if (!safeItems.length) throw new Error('Semua ruangan tulisan kosong.');
 
-            // Bina laluan OpenType bagi setiap item
-            const itemPaths = items.map(it => {
-                const subLines = it.text.split('\n').filter(l => l.trim().length > 0);
-                const otPaths = [];
-                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            const approxWidth = Math.max(
+                fontSize * 4,
+                ...safeItems.map(item => Math.max(...item.lines.map(line => Array.from(line).length * fontSize * 0.9)))
+            );
+            const width = layout === 'grid2' && safeItems.length > 1
+                ? Math.ceil(approxWidth * 2 + gapX + pad * 2)
+                : Math.ceil(approxWidth + pad * 2);
 
-                subLines.forEach((line, lIdx) => {
-                    const p = activeVectorFont.getPath(line, 0, lIdx * lineHeight, fontSize);
-                    const b = p.getBoundingBox();
-                    if (isFinite(b.x1) && b.x1 < minX) minX = b.x1;
-                    if (isFinite(b.y1) && b.y1 < minY) minY = b.y1;
-                    if (isFinite(b.x2) && b.x2 > maxX) maxX = b.x2;
-                    if (isFinite(b.y2) && b.y2 > maxY) maxY = b.y2;
-                    otPaths.push(p);
-                });
-
-                if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 100; maxY = fontSize; }
-                return {
-                    otPaths,
-                    minX, minY, maxX, maxY,
-                    width: maxX - minX,
-                    height: maxY - minY
-                };
-            });
-
-            let pathsMarkup = '';
-            let globalMinX = Infinity, globalMinY = Infinity, globalMaxX = -Infinity, globalMaxY = -Infinity;
-
-            if (layout === 'grid2' && itemPaths.length > 1) {
-                const col0W = Math.max(...itemPaths.filter((_, idx) => idx % 2 === 0).map(p => p.width));
-                const col1W = Math.max(...itemPaths.filter((_, idx) => idx % 2 === 1).map(p => p.width));
-                let curY = 0;
-
-                for (let idx = 0; idx < itemPaths.length; idx += 2) {
-                    const pRight = itemPaths[idx];
-                    const pLeft = itemPaths[idx + 1];
-                    const rowH = Math.max(pRight.height, pLeft ? pLeft.height : 0);
-
-                    // Lajur Kanan (RTL)
-                    const rightCenterX = col1W + gapX + col0W / 2;
-                    const rightShiftX = rightCenterX - (pRight.minX + pRight.width / 2);
-                    const rightShiftY = curY - pRight.minY + (rowH - pRight.height) / 2;
-
-                    pRight.otPaths.forEach(op => {
-                        const d = op.toPathData(3);
-                        if (d) pathsMarkup += `    <path d="${d}" transform="translate(${rightShiftX.toFixed(2)}, ${rightShiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                    });
-
-                    globalMinX = Math.min(globalMinX, rightCenterX - pRight.width / 2);
-                    globalMaxX = Math.max(globalMaxX, rightCenterX + pRight.width / 2);
-                    globalMinY = Math.min(globalMinY, curY);
-                    globalMaxY = Math.max(globalMaxY, curY + rowH);
-
-                    if (pLeft) {
-                        const leftCenterX = col1W / 2;
-                        const leftShiftX = leftCenterX - (pLeft.minX + pLeft.width / 2);
-                        const leftShiftY = curY - pLeft.minY + (rowH - pLeft.height) / 2;
-
-                        pLeft.otPaths.forEach(op => {
-                            const d = op.toPathData(3);
-                            if (d) pathsMarkup += `    <path d="${d}" transform="translate(${leftShiftX.toFixed(2)}, ${leftShiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                        });
-
-                        globalMinX = Math.min(globalMinX, leftCenterX - pLeft.width / 2);
-                        globalMaxX = Math.max(globalMaxX, leftCenterX + pLeft.width / 2);
-                    }
-
-                    curY += rowH + (idx + 2 < itemPaths.length ? gapY : 0);
+            const lineCounts = safeItems.map(item => item.lines.length);
+            const rowHeights = lineCounts.map(count => count * lineHeight);
+            let height = pad * 2;
+            if (layout === 'grid2' && safeItems.length > 1) {
+                for (let i = 0; i < safeItems.length; i += 2) {
+                    height += Math.max(rowHeights[i], rowHeights[i + 1] || 0);
+                    if (i + 2 < safeItems.length) height += gapY;
                 }
             } else {
-                let curY = 0;
-                itemPaths.forEach((p, idx) => {
-                    const shiftX = -(p.minX + p.width / 2);
-                    const shiftY = curY - p.minY;
+                height += rowHeights.reduce((sum, n) => sum + n, 0) + gapY * (safeItems.length - 1);
+            }
 
-                    p.otPaths.forEach(op => {
-                        const d = op.toPathData(3);
-                        if (d) pathsMarkup += `    <path d="${d}" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                    });
+            const textNodes = [];
+            const addItem = (item, centerX, topY) => {
+                item.lines.forEach((line, lineIndex) => {
+                    const y = topY + (lineIndex + 1) * lineHeight * 0.82;
+                    textNodes.push(
+                        `<text x="${centerX}" y="${y}" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" ` +
+                        `font-family="${escapeXML(fontName)}, Amiri, 'Noto Naskh Arabic', serif" ` +
+                        `font-size="${fontSize}" fill="${escapeXML(textColor)}">${escapeXML(line)}</text>`
+                    );
+                });
+            };
 
-                    globalMinX = Math.min(globalMinX, -p.width / 2);
-                    globalMaxX = Math.max(globalMaxX, p.width / 2);
-                    globalMinY = Math.min(globalMinY, curY);
-                    globalMaxY = Math.max(globalMaxY, curY + p.height);
-
-                    curY += p.height + (idx + 1 < itemPaths.length ? gapY : 0);
+            if (layout === 'grid2' && safeItems.length > 1) {
+                let y = pad;
+                for (let i = 0; i < safeItems.length; i += 2) {
+                    const rowH = Math.max(rowHeights[i], rowHeights[i + 1] || 0);
+                    addItem(safeItems[i], width * 0.72, y);
+                    if (safeItems[i + 1]) addItem(safeItems[i + 1], width * 0.28, y);
+                    y += rowH + gapY;
+                }
+            } else {
+                let y = pad;
+                safeItems.forEach((item, i) => {
+                    addItem(item, width / 2, y);
+                    y += rowHeights[i] + gapY;
                 });
             }
 
-            const vbX = Math.floor(globalMinX - padding);
-            const vbY = Math.floor(globalMinY - padding);
-            const vbW = Math.max(60, Math.ceil((globalMaxX - globalMinX) + padding * 2));
-            const vbH = Math.max(60, Math.ceil((globalMaxY - globalMinY) + padding * 2));
-
-            const bgElement = isTransparent
-                ? ''
-                : `  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bgColor}" />\n`;
+            const background = isTransparent ? '' :
+                `<rect x="0" y="0" width="${width}" height="${height}" fill="${escapeXML(bgColor)}"/>`;
 
             return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}">
-${bgElement}  <g id="tulisan-vektor">
-${pathsMarkup}  </g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+${background}
+<g id="tulisan-jawi-arab" xml:space="preserve">
+${textNodes.join('\n')}
+</g>
 </svg>`;
         }
 
@@ -1402,11 +1424,17 @@ ${pathsMarkup}  </g>
                 showToast(`Tiada tulisan ${target === 'jawi' ? 'Jawi' : 'Arab'} pada Baris #${rowIndex}.`, 'warning');
                 return;
             }
-            const svgString = buildOpenTypeSVG([{ index: rowIndex, text: val, type: target }]);
-            const fontSize = document.getElementById('font-size-slider').value;
-            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            triggerFileDownload(blob, `${target}-baris-${rowIndex}-${fontSize}px.svg`);
-            showToast(`SVG Vektor Baris #${rowIndex} (${target.toUpperCase()}) dimuat turun!`, 'success');
+            try {
+                const svgString = buildOpenTypeSVG([{ index: rowIndex, text: val, type: target }]);
+                const fontSize = document.getElementById('font-size-slider').value;
+                const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                if (triggerFileDownload(blob, `${target}-baris-${rowIndex}-${fontSize}px.svg`)) {
+                    showToast(`SVG Baris #${rowIndex} (${target.toUpperCase()}) berjaya dijana.`, 'success');
+                }
+            } catch (err) {
+                console.error('SVG export error:', err);
+                showToast('Gagal menjana SVG: ' + (err.message || 'Ralat tidak diketahui.'), 'error');
+            }
         }
 
         function exportBatchSVG(target) {
@@ -1415,11 +1443,17 @@ ${pathsMarkup}  </g>
                 showToast('Tiada tulisan aktif untuk digabungkan ke dalam SVG.', 'warning');
                 return;
             }
-            const svgString = buildOpenTypeSVG(items);
-            const fontSize = document.getElementById('font-size-slider').value;
-            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            triggerFileDownload(blob, `semua-${target}-1fail-${fontSize}px.svg`);
-            showToast(`1 Fail SVG Vektor gabungan (${items.length} tulisan) dimuat turun!`, 'success');
+            try {
+                const svgString = buildOpenTypeSVG(items);
+                const fontSize = document.getElementById('font-size-slider').value;
+                const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                if (triggerFileDownload(blob, `semua-${target}-1fail-${fontSize}px.svg`)) {
+                    showToast(`1 Fail SVG gabungan (${items.length} tulisan) berjaya dijana.`, 'success');
+                }
+            } catch (err) {
+                console.error('SVG batch export error:', err);
+                showToast('Gagal menjana SVG gabungan: ' + (err.message || 'Ralat tidak diketahui.'), 'error');
+            }
         }
 
         // =========================================================================
@@ -1427,7 +1461,7 @@ ${pathsMarkup}  </g>
         // =========================================================================
         function openSTLModal(config) {
             if (!activeVectorFont) {
-                showToast('Enjin fon vektor sedang dimuatkan. Sila tunggu sebentar dan cuba lagi.', 'warning');
+                showToast('Fon vektor masih dimuatkan. Tunggu sehingga status enjin fon menunjukkan Sedia, kemudian cuba lagi.', 'warning');
                 return;
             }
 
@@ -1603,7 +1637,7 @@ ${pathsMarkup}  </g>
                         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 
                         subLines.forEach((line, lIdx) => {
-                            const p = activeVectorFont.getPath(line, 0, lIdx * lineHeight, physicalFontSize);
+                            const p = getOpenTypePath(line, 0, lIdx * lineHeight, physicalFontSize);
                             const b = p.getBoundingBox();
                             if (isFinite(b.x1) && b.x1 < minX) minX = b.x1;
                             if (isFinite(b.y1) && b.y1 < minY) minY = b.y1;
@@ -1718,6 +1752,10 @@ ${pathsMarkup}  </g>
                         currentMeshGroup.add(plateMesh);
                     }
 
+                    if (!textGroup.children.length) {
+                        throw new Error('Tiada bentuk huruf berjaya dibina. Fon mungkin tidak menyokong sebahagian aksara Jawi/Arab tersebut.');
+                    }
+
                     threeScene.add(currentMeshGroup);
 
                     const dimW = isFinite(size.x) ? Math.round(size.x) : 50;
@@ -1743,17 +1781,30 @@ ${pathsMarkup}  </g>
                 showToast('Model 3D belum sedia.', 'warning');
                 return;
             }
-            const exporter = new THREE.STLExporter();
-            const stlBinary = exporter.parse(currentMeshGroup, { binary: true });
-            const blob = new Blob([stlBinary], { type: 'application/octet-stream' });
+            try {
+                if (!window.THREE || !THREE.STLExporter) {
+                    throw new Error('STLExporter tidak berjaya dimuatkan. Muat semula halaman dan cuba lagi.');
+                }
+                currentMeshGroup.updateMatrixWorld(true);
+                const exporter = new THREE.STLExporter();
+                const stlBinary = exporter.parse(currentMeshGroup, { binary: true });
+                if (!stlBinary || stlBinary.byteLength < 100) {
+                    throw new Error('Geometri STL kosong. Semak tulisan dan fon yang dipilih.');
+                }
+                const blob = new Blob([stlBinary], { type: 'application/sla' });
 
             const fontSize = document.getElementById('font-size-slider').value;
             const filename = currentSTLConfig.mode === 'single'
                 ? `3d-${currentSTLConfig.target}-baris-${currentSTLConfig.rowIndex}-${fontSize}px.stl`
                 : `3d-semua-${currentSTLConfig.target}-1fail-${fontSize}px.stl`;
 
-            triggerFileDownload(blob, filename);
-            showToast(`Fail 3D .STL berjaya dimuat turun!`, 'success');
+                if (triggerFileDownload(blob, filename)) {
+                    showToast('Fail 3D .STL berjaya dijana dan muat turun dimulakan.', 'success');
+                }
+            } catch (err) {
+                console.error('STL export error:', err);
+                showToast('Gagal menjana STL: ' + (err.message || 'Ralat tidak diketahui.'), 'error');
+            }
         }
     </script>
 </body>
