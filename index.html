@@ -1,1760 +1,1752 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="ms" class="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Studio Jawi & Arab — Penukar 10 Serentak + Eksport PNG, SVG & 3D STL</title>
+    <title>Penukar Rumi ke Jawi & Arab 3D Studio</title>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Plus Jakarta Sans untuk UI & Fon Arab/Jawi Berkualiti Tinggi -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        amiri: ['Amiri', 'serif'],
+                        noto: ['Noto Naskh Arabic', 'serif'],
+                        scheherazade: ['Scheherazade New', 'serif'],
+                        aref: ['Aref Ruqaa', 'serif'],
+                        reem: ['Reem Kufi', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Google Fonts untuk Rumi, Jawi, dan Kaligrafi Arab -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Reem+Kufi:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- Three.js & Addons untuk Paparan 3D dan Eksport STL -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/SVGLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+
+    <!-- OpenType.js untuk menjana Vektor Path (SVG & 3D) -->
+    <script src="https://cdn.jsdelivr.net/npm/opentype.js@latest/dist/opentype.min.js"></script>
+
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- OpenType.js untuk penukaran tulisan bersambung & baris ke laluan vektor sebenar (<path>) bagi SVG & 3D STL -->
-    <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
-    <!-- Three.js, OrbitControls & STLExporter untuk Pratonton & Eksport 3D STL -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
     <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: linear-gradient(180deg, #f0f9ff 0%, #f8fafc 45%, #ecfdf5 100%);
-        }
-        .arabic-editor {
-            direction: rtl;
-            unicode-bidi: isolate;
-            line-height: 2.25;
-            word-wrap: break-word;
-            letter-spacing: 0 !important;
-        }
-        /* Corak petak lutsinar lembut untuk menandakan Tiada Latar Belakang */
-        .checkerboard-light {
-            background-color: #ffffff;
-            background-image: 
-                linear-gradient(45deg, #f1f5f9 25%, transparent 25%), 
-                linear-gradient(-45deg, #f1f5f9 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, #f1f5f9 75%), 
-                linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
-            background-size: 20px 20px;
-            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-        }
-        .hero-gradient {
-            background: linear-gradient(120deg, #0284c7 0%, #0d9488 55%, #10b981 100%);
-        }
-        /* Scrollbar kemas */
+        /* Gaya khusus untuk scrollbar dan kanvas */
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 6px;
+            background: transparent;
         }
         ::-webkit-scrollbar-thumb {
             background: #cbd5e1;
-            border-radius: 6px;
+            border-radius: 9999px;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .checkerboard {
+            background-color: #f8fafc;
+            background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                              linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        .dark .checkerboard {
+            background-color: #0f172a;
+            background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%),
+                              linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #1e293b 75%),
+                              linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+        }
+        #canvas-3d-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            border-radius: 0.75rem;
         }
     </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
 
-    <!-- Pengepala Ceria & Terang -->
-    <header class="hero-gradient text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-4 text-center md:text-left">
-                    <div class="bg-white/20 backdrop-blur-md p-3.5 rounded-2xl border border-white/30 shadow-sm shrink-0">
-                        <i data-lucide="sparkles" class="w-8 h-8 text-amber-200"></i>
-                    </div>
-                    <div>
-                        <div class="inline-flex flex-wrap items-center justify-center md:justify-start gap-2 bg-white/15 px-3 py-0.5 rounded-full text-xs font-semibold text-sky-50 mb-1.5">
-                            <span>Kamus Dewan (DBP) Terkini</span>
-                            <span>•</span>
-                            <span>10 Ruangan Luas Serentak</span>
-                            <span>•</span>
-                            <span id="vector-engine-badge" class="text-amber-200">Enjin Vektor Sedia</span>
-                        </div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                            Studio Rumi ke Jawi & Arab Berbaris
-                        </h1>
-                        <p class="text-sky-50 text-xs sm:text-sm mt-1">
-                            Ruangan suntingan besar & jelas untuk menyemak titik Jawi dan baris Arab. Muat turun berasingan atau gabung dalam 1 fail PNG, SVG & 3D STL.
-                        </p>
-                    </div>
-                </div>
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-                <!-- Tindakan Pantas Pengepala -->
-                <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
-                    <button type="button" onclick="fill10Samples()" 
-                        class="inline-flex items-center gap-1.5 bg-white text-teal-800 hover:bg-sky-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-                        <i data-lucide="wand-2" class="w-4 h-4 text-sky-600"></i>
-                        <span>Isi 10 Contoh</span>
-                    </button>
-                    <button type="button" onclick="clearAllRows()" 
-                        class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                        <span>Kosongkan Semua</span>
-                    </button>
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 font-amiri text-2xl font-bold">
+                    ج
                 </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-teal-300">
+                        Jawi & Arab 3D Studio
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                        Penukar Rumi, Kaligrafi & Penjana Vektor SVG/STL (Bambu Studio Ready)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span id="font-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    Memuatkan Enjin Vektor...
+                </span>
+                <button id="theme-toggle" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Tukar Tema Gelap/Cerah">
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                </button>
             </div>
         </div>
     </header>
 
     <!-- Kandungan Utama -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
-        <!-- Notifikasi Toast -->
-        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
-
-        <!-- PANEL 1: KAWALAN SAIZ PAPARAN EDIT, SAIZ EKSPORT & GAYA -->
-        <section class="bg-white rounded-3xl shadow-sm border border-sky-100 p-5 sm:p-6">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+        <!-- Bahagian 1: Input Rumi & Kawalan Penukaran -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
-                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-                        </span>
-                        Pelaras Paparan Kotak Edit & Tetapan Eksport
-                    </h2>
-                    <p class="text-xs text-slate-500 mt-0.5 pl-9">Besarkan paparan kotak suntingan di skrin atau laraskan saiz huruf untuk fail muat turun.</p>
-                </div>
-
-                <!-- Butang Utama Tukar Semua 10 Baris -->
-                <button id="btn-convert-all" type="button" onclick="convertAllRowsAI()" 
-                    class="w-full lg:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-[0.99] cursor-pointer">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
-                    <span id="btn-convert-all-text">Tukar Semua 10 Kotak (Jawi & Arab)</span>
-                </button>
-            </div>
-
-            <!-- Grid 5 Kawalan Utama -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-5">
-                
-                <!-- 1. Pelaras Saiz Paparan Kotak Edit (Zoom Skrin Suntingan) -->
-                <div class="bg-indigo-50/80 rounded-2xl p-4 border border-indigo-200 flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-950 flex items-center gap-1">
-                            <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-indigo-600"></i>
-                            Saiz Kotak Edit
-                        </span>
-                        <span id="editor-zoom-badge" class="text-[11px] font-extrabold text-indigo-800 bg-white px-2 py-0.5 rounded-md border border-indigo-200">Besar (38px)</span>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5 mt-1" id="editor-zoom-buttons">
-                        <button type="button" onclick="setEditorZoom('sm', 28, 95)" data-zoom="sm"
-                            class="zoom-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer">
-                            Kecil
-                        </button>
-                        <button type="button" onclick="setEditorZoom('md', 34, 115)" data-zoom="md"
-                            class="zoom-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer">
-                            Sederhana
-                        </button>
-                        <button type="button" onclick="setEditorZoom('lg', 38, 130)" data-zoom="lg"
-                            class="zoom-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-indigo-600 text-white border border-indigo-600 shadow-2xs transition cursor-pointer">
-                            Besar
-                        </button>
-                        <button type="button" onclick="setEditorZoom('xl', 48, 165)" data-zoom="xl"
-                            class="zoom-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer">
-                            Sangat Besar
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-indigo-700/80 mt-2">Ubah besar paparan kotak Jawi & Arab di skrin.</p>
-                </div>
-
-                <!-- 2. Laras Saiz Tulisan Eksport -->
-                <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-100 flex flex-col justify-between">
-                    <div class="flex justify-between items-center mb-2">
-                        <label for="font-size-slider" class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Saiz Eksport Fail</label>
-                        <span id="font-size-value" class="text-xs font-extrabold text-white bg-sky-600 px-2.5 py-0.5 rounded-lg shadow-2xs">64px</span>
-                    </div>
-                    <input id="font-size-slider" type="range" min="24" max="140" value="64" 
-                        class="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
-                    <div class="flex justify-between text-[11px] font-medium text-sky-700/70 mt-1.5">
-                        <span>24px</span>
-                        <span>80px</span>
-                        <span>140px</span>
-                    </div>
-                </div>
-
-                <!-- 3. Pilihan Jenis Khat / Fon -->
-                <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-100 flex flex-col justify-between">
-                    <label for="font-family-select" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-2">Jenis Khat / Fon</label>
-                    <select id="font-family-select" class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
-                        <option value="Amiri" selected>Amiri (Khat Naskh Klasik)</option>
-                        <option value="Scheherazade New">Scheherazade New (Baris Jelas)</option>
-                        <option value="Noto Naskh Arabic">Noto Naskh Arabic (Moden)</option>
-                        <option value="Cairo">Cairo (Gaya Kufi Tegas)</option>
-                    </select>
-                    <p class="text-[11px] text-emerald-700/80 mt-2">Menyokong sambungan Jawi & baris.</p>
-                </div>
-
-                <!-- 4. Warna Tulisan -->
-                <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-100 flex flex-col justify-between">
-                    <div class="flex items-center justify-between">
-                        <label for="text-color-picker" class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Warna Tulisan</label>
-                        <span id="text-color-hex" class="text-[11px] font-mono font-bold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-200">#0F172A</span>
-                    </div>
-                    <div class="flex items-center gap-2 mt-2">
-                        <input id="text-color-picker" type="color" value="#0f172a" class="w-9 h-9 rounded-xl cursor-pointer border border-amber-200 bg-white p-0.5 shrink-0">
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="setTextColor('#0f172a')" class="w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow-xs cursor-pointer" title="Hitam Dakwat"></button>
-                            <button type="button" onclick="setTextColor('#065f46')" class="w-5 h-5 rounded-full bg-emerald-800 border-2 border-white shadow-xs cursor-pointer" title="Hijau Zamrud"></button>
-                            <button type="button" onclick="setTextColor('#1e3a8a')" class="w-5 h-5 rounded-full bg-blue-900 border-2 border-white shadow-xs cursor-pointer" title="Biru Diraja"></button>
-                            <button type="button" onclick="setTextColor('#b45309')" class="w-5 h-5 rounded-full bg-amber-700 border-2 border-white shadow-xs cursor-pointer" title="Emas Gangsa"></button>
-                            <button type="button" onclick="setTextColor('#9f1239')" class="w-5 h-5 rounded-full bg-rose-800 border-2 border-white shadow-xs cursor-pointer" title="Merah Delima"></button>
-                        </div>
-                    </div>
-                    <p class="text-[11px] text-amber-800/80 mt-2">Warna teks bagi PNG & SVG.</p>
-                </div>
-
-                <!-- 5. Tetapan Tiada Latar Belakang -->
-                <div class="bg-purple-50/70 rounded-2xl p-4 border border-purple-100 flex flex-col justify-between">
-                    <label class="flex items-center justify-between cursor-pointer select-none gap-2">
-                        <div>
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-purple-900 block">Tiada Latar</span>
-                            <span class="text-[11px] text-purple-700/80">Lutsinar & Tanpa Tapak</span>
-                        </div>
-                        <div class="relative inline-flex items-center shrink-0">
-                            <input id="transparent-bg-toggle" type="checkbox" checked class="sr-only peer">
-                            <div class="w-11 h-6 bg-purple-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
-                        </div>
+                    <label for="rumi-input" class="text-base font-semibold flex items-center gap-2">
+                        <i data-lucide="keyboard" class="w-5 h-5 text-emerald-500"></i>
+                        1. Masukkan Teks / Perkataan dalam Rumi
                     </label>
-
-                    <div id="bg-color-row" class="flex items-center justify-between pt-2 mt-2 border-t border-purple-200/60 opacity-45 pointer-events-none transition-opacity">
-                        <span class="text-[11px] font-bold text-purple-900">Warna Latar:</span>
-                        <div class="flex items-center gap-1.5">
-                            <input id="bg-color-picker" type="color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border border-purple-200">
-                            <span id="bg-color-hex" class="text-[11px] font-mono font-semibold text-purple-900">#FFFFFF</span>
-                        </div>
-                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Taip perkataan Melayu atau frasa. Penukaran pantas terbina dalam + terjemahan Arab terus guna internet (MyMemory API).
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-sample" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">
+                        Contoh Teks
+                    </button>
+                    <button id="btn-clear" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 dark:text-rose-400 transition-colors">
+                        Padam
+                    </button>
+                    <button id="btn-ai-convert" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                        <span>Terjemah Arab (Internet)</span>
+                    </button>
                 </div>
             </div>
+
+            <textarea id="rumi-input" rows="2" placeholder="Contoh: Selamat Datang ke Malaysia / Bismillah / Assalamualaikum..."
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all resize-none">Selamat Datang</textarea>
         </section>
 
-        <!-- PANEL 2: MUAT TURUN GABUNGAN (SEMUA TULISAN DALAM 1 FAIL) -->
-        <section class="bg-white rounded-3xl shadow-sm border-2 border-teal-200 p-5 sm:p-6">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
-                        <i data-lucide="layers" class="w-5 h-5"></i>
+        <!-- Bahagian 2: 2 Kotak Asing (Kotak 1: Jawi, Kotak 2: Bahasa Arab) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- KOTAK 1: JAWI -->
+            <div id="card-jawi" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-emerald-500 dark:border-emerald-500 transition-all flex flex-col justify-between relative">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
+                                KOTAK 1
+                            </span>
+                            <h2 class="font-bold text-base sm:text-lg">Tulisan Jawi</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setActiveTarget('jawi')" id="select-jawi-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm">
+                                Aktif untuk 3D & Eksport
+                            </button>
+                            <button type="button" onclick="copyText('jawi-output', 'Teks Jawi')" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Salin Teks Jawi">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
+
+                    <div class="relative">
+                        <textarea id="jawi-output" dir="rtl" rows="3"
+                            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-3xl sm:text-4xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-right font-amiri bg-white dark:bg-slate-950"
+                            placeholder="توليسن جاوي...">سلامت داتڠ</textarea>
+                    </div>
+
+                    <!-- Sisipan Pantas Huruf Jawi -->
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mr-1">Huruf Jawi:</span>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'چ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Cha (چ)">چ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ڠ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Nga (ڠ)">ڠ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ڤ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Pa (ڤ)">ڤ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ݢ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Ga (ݢ)">ݢ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ک')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Kaf/Keheh (ک)">ک</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ۏ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Va (ۏ)">ۏ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ڽ')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Nya (ڽ)">ڽ</button>
+                        <button type="button" onclick="insertAtCursor('jawi-output', 'ء')" class="w-8 h-8 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/60 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 font-amiri text-xl leading-none flex items-center justify-center transition-colors" title="Sisip Hamzah (ء)">ء</button>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span>*Anda juga boleh menyunting teks Jawi secara terus di atas.</span>
+                    <span id="jawi-char-count">11 aksara</span>
+                </div>
+            </div>
+
+            <!-- KOTAK 2: BAHASA ARAB -->
+            <div id="card-arab" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-slate-200 dark:border-slate-800 hover:border-teal-400/50 transition-all flex flex-col justify-between relative">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300 text-xs font-bold">
+                                KOTAK 2
+                            </span>
+                            <h2 class="font-bold text-base sm:text-lg">Bahasa Arab (Terjemahan)</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setActiveTarget('arab')" id="select-arab-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-600 hover:text-white transition-colors">
+                                Pilih untuk 3D & Eksport
+                            </button>
+                            <button type="button" onclick="copyText('arab-output', 'Teks Arab')" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Salin Teks Arab">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <textarea id="arab-output" dir="rtl" rows="3"
+                            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-3xl sm:text-4xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all text-right font-amiri bg-white dark:bg-slate-950"
+                            placeholder="الترجمة العربية...">أَهْلًا وَسَهْلًا</textarea>
+                    </div>
+
+                    <!-- Sisipan Pantas Baris (Harakat) -->
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mr-1">Baris (Harakat):</span>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u064E')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Fathah (َ)">&#9676;&#x064E;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u0650')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Kasrah (ِ)">&#9676;&#x0650;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u064F')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Dhammah (ُ)">&#9676;&#x064F;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u0651')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Syaddah (ّ)">&#9676;&#x0651;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u0652')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Sukun (ْ)">&#9676;&#x0652;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u064B')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Tanwin Fathah (ً)">&#9676;&#x064B;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u064D')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Tanwin Kasrah (ٍ)">&#9676;&#x064D;</button>
+                        <button type="button" onclick="insertAtCursor('arab-output', '\u064C')" class="w-8 h-8 rounded-lg border border-amber-300/90 dark:border-amber-700/70 bg-amber-50/60 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 font-amiri text-2xl leading-none flex items-center justify-center transition-colors" title="Tanwin Dhammah (ٌ)">&#9676;&#x064C;</button>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span>*Terjemahan makna ke Bahasa Arab (boleh diedit terus).</span>
+                    <span id="arab-char-count">13 aksara</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Bahagian 3: Studio Penyesuaian Fon, Warna, Tebal (Bold), Pratonton 2D/3D & Muat Turun -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+
+            <!-- Bar Kawalan Gaya -->
+            <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                     <div>
-                        <h2 class="text-base sm:text-lg font-extrabold text-slate-800">
-                            Muat Turun Semua dalam 1 Fail (Gabungan)
-                        </h2>
-                        <p class="text-xs sm:text-sm text-slate-500">
-                            Himpunkan kesemua kotak yang terisi ke dalam <strong>satu fail tunggal</strong> (1 PNG, 1 SVG, atau 1 fail 3D STL).
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-emerald-500"></i>
+                            Studio Reka Bentuk & Eksport (<span id="active-target-label" class="text-emerald-600 dark:text-emerald-400">Tulisan Jawi</span>)
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Sesuaikan jenis fon kaligrafi, ketebalan (Bold), warna, latar belakang dan ketebalan 3D sebelum muat turun.
                         </p>
                     </div>
+
+                    <!-- Penukar Sumber Pantas -->
+                    <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 self-start">
+                        <button type="button" onclick="setActiveTarget('jawi')" id="tab-jawi" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all">
+                            Kotak 1: Jawi
+                        </button>
+                        <button type="button" onclick="setActiveTarget('arab')" id="tab-arab" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Kotak 2: Arab
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Pilihan Susunan Gabungan -->
-                <div class="flex flex-wrap items-center gap-3 bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-200">
-                    <span class="text-xs font-bold text-slate-600">Susunan 1 Fail:</span>
-                    <select id="batch-layout-select" class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-teal-500">
-                        <option value="vertical" selected>1 Lajur Menegak (Ke Bawah)</option>
-                        <option value="grid2">2 Lajur Grid (Bersebelahan)</option>
-                    </select>
+                <!-- Grid Tetapan Gaya -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+
+                    <!-- 1. Pilihan Fon -->
+                    <div class="lg:col-span-2">
+                        <label for="font-select" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                            Jenis Fon Kaligrafi Jawi / Arab
+                        </label>
+                        <select id="font-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Amiri">Amiri (Naskh Klasik - Terbaik untuk Jawi & Arab)</option>
+                            <option value="Noto Naskh Arabic">Noto Naskh Arabic (Moden & Jelas)</option>
+                            <option value="Scheherazade New">Scheherazade New (Tradisional / Lengkap Titik)</option>
+                            <option value="Reem Kufi">Reem Kufi (Kufi Geometrik - Sesuai Cetakan 3D)</option>
+                            <option value="Aref Ruqaa">Aref Ruqaa (Khat Ruq'ah Artistik)</option>
+                        </select>
+                    </div>
+
+                    <!-- 2. Tebal (Bold) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                            Ketebalan Tulisan (Bold)
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-bold" type="button" class="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <span class="text-base">B</span>
+                                <span>Tebal (Bold)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Warna Tulisan -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                            Warna Tulisan
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="text-color" value="#0f172a" class="h-10 w-12 rounded-lg cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent p-0.5">
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="setTextColor('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border border-slate-300" title="Hitam"></button>
+                                <button type="button" onclick="setTextColor('#059669')" class="w-6 h-6 rounded-full bg-emerald-600 border border-slate-300" title="Hijau Zamrud"></button>
+                                <button type="button" onclick="setTextColor('#d97706')" class="w-6 h-6 rounded-full bg-amber-600 border border-slate-300" title="Emas"></button>
+                                <button type="button" onclick="setTextColor('#dc2626')" class="w-6 h-6 rounded-full bg-red-600 border border-slate-300" title="Merah"></button>
+                                <button type="button" onclick="setTextColor('#ffffff')" class="w-6 h-6 rounded-full bg-white border border-slate-400" title="Putih"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Latar Belakang (Untuk PNG/Pratonton) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                            Latar Belakang (PNG)
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-bg-toggle" type="button" class="flex-1 py-2.5 px-2.5 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                                <span id="bg-status-text">Tanpa Latar</span>
+                            </button>
+                            <input type="color" id="bg-color" value="#ffffff" disabled class="h-10 w-10 rounded-lg cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent p-0.5 opacity-40" title="Pilih Warna Latar Belakang">
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Kawalan Tambahan untuk Saiz & Tebal 3D -->
+                <div class="mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span>Tebal Tambahan (Stroke / Bold Ekstra)</span>
+                            <span id="stroke-val" class="text-emerald-600 font-bold">0 px</span>
+                        </div>
+                        <input type="range" id="extra-stroke" min="0" max="8" step="0.5" value="0" class="w-full accent-emerald-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span>Ketinggian / Tebal Model 3D (STL)</span>
+                            <span id="depth-val" class="text-emerald-600 font-bold">5 mm</span>
+                        </div>
+                        <input type="range" id="extrude-depth" min="1" max="25" step="1" value="5" class="w-full accent-emerald-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span>Saiz Model 3D / SVG (Skala Lebar)</span>
+                            <span id="scale-val" class="text-emerald-600 font-bold">100 mm</span>
+                        </div>
+                        <input type="range" id="model-width" min="30" max="250" step="5" value="100" class="w-full accent-emerald-600 cursor-pointer">
+                    </div>
                 </div>
             </div>
 
-            <!-- 3 Kumpulan Butang Eksport 1 Fail -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Kumpulan A: Semua Jawi (1 Fail) -->
-                <div class="bg-emerald-50/80 rounded-2xl p-4 border border-emerald-200 flex flex-col justify-between space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-extrabold text-emerald-950">Semua Tulisan Jawi (1 Fail)</span>
-                        <span class="text-[11px] font-bold bg-emerald-200/70 text-emerald-900 px-2 py-0.5 rounded-md">Jawi Sahaja</span>
+            <!-- Bahagian Pratonton Split: Pratonton 2D (Kiri) & Pratonton 3D Interaktif (Kanan) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800">
+
+                <!-- PRATONTON 2D (PNG & Vektor SVG) -->
+                <div class="p-5 sm:p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="image" class="w-4 h-4 text-emerald-500"></i>
+                            Pratonton 2D (PNG & Vektor SVG)
+                        </span>
+                        <span class="text-xs text-slate-400">Vektor Bercantum (Bambu Ready)</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="exportBatchPNG('jawi')" class="flex items-center justify-center gap-1 bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                            <span>1 PNG</span>
-                        </button>
-                        <button type="button" onclick="exportBatchSVG('jawi')" class="flex items-center justify-center gap-1 bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
-                            <span>1 SVG</span>
-                        </button>
-                        <button type="button" onclick="openSTLModal({ mode: 'batch', target: 'jawi' })" class="flex items-center justify-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="box" class="w-3.5 h-3.5 text-amber-300"></i>
-                            <span>1 STL</span>
-                        </button>
+
+                    <div id="preview-2d-wrapper" class="flex-1 min-h-[260px] rounded-xl border border-slate-200 dark:border-slate-700 checkerboard flex items-center justify-center p-4 overflow-hidden relative">
+                        <div id="svg-preview-container" class="w-full h-full flex items-center justify-center"></div>
                     </div>
                 </div>
 
-                <!-- Kumpulan B: Semua Arab (1 Fail) -->
-                <div class="bg-amber-50/80 rounded-2xl p-4 border border-amber-200 flex flex-col justify-between space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-extrabold text-amber-950">Semua Tulisan Arab (1 Fail)</span>
-                        <span class="text-[11px] font-bold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-md">Arab Sahaja</span>
+                <!-- PRATONTON 3D (Three.js Real-time sebelum download STL) -->
+                <div class="p-5 sm:p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="box" class="w-4 h-4 text-teal-500"></i>
+                            Pratonton 3D Interaktif (STL)
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-reset-cam" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                                Reset Kamera
+                            </button>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="exportBatchPNG('arabic')" class="flex items-center justify-center gap-1 bg-white hover:bg-amber-600 hover:text-white text-amber-900 border border-amber-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                            <span>1 PNG</span>
-                        </button>
-                        <button type="button" onclick="exportBatchSVG('arabic')" class="flex items-center justify-center gap-1 bg-white hover:bg-amber-600 hover:text-white text-amber-900 border border-amber-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
-                            <span>1 SVG</span>
-                        </button>
-                        <button type="button" onclick="openSTLModal({ mode: 'batch', target: 'arabic' })" class="flex items-center justify-center gap-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="box" class="w-3.5 h-3.5 text-white"></i>
-                            <span>1 STL</span>
-                        </button>
+
+                    <div id="canvas-3d-container" class="flex-1 min-h-[260px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 relative overflow-hidden">
+                        <div class="absolute bottom-2.5 left-3 z-10 pointer-events-none bg-black/50 backdrop-blur-sm text-white/80 text-[11px] px-2.5 py-1 rounded-lg">
+                            Seret untuk pusing • Skrol untuk zum
+                        </div>
                     </div>
                 </div>
 
-                <!-- Kumpulan C: Gabungan Jawi + Arab (1 Fail) -->
-                <div class="bg-sky-50/80 rounded-2xl p-4 border border-sky-200 flex flex-col justify-between space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-extrabold text-sky-950">Semua Jawi + Arab (1 Fail)</span>
-                        <span class="text-[11px] font-bold bg-sky-200/70 text-sky-900 px-2 py-0.5 rounded-md">Dwi-Tulisan</span>
+            </div>
+
+            <!-- Bar Muat Turun (3 Bentuk: PNG, SVG Bambu Studio, STL Bambu Studio) -->
+            <div class="p-5 sm:p-6 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                            <i data-lucide="download" class="w-5 h-5 text-emerald-500"></i>
+                            Muat Turun Fail (3 Format)
+                        </h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Fail SVG dan STL dijana sebagai <strong>Closed Path Geometry</strong> supaya boleh terus diimport ke <strong>Bambu Studio</strong> tanpa ralat!
+                        </p>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="exportBatchPNG('both')" class="flex items-center justify-center gap-1 bg-white hover:bg-sky-600 hover:text-white text-sky-800 border border-sky-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                            <span>1 PNG</span>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto">
+                        <!-- 1. Download PNG -->
+                        <button id="btn-dl-png" type="button" class="px-4 py-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95">
+                            <i data-lucide="file-image" class="w-4 h-4 text-blue-500"></i>
+                            <div class="text-left">
+                                <div>Muat Turun PNG</div>
+                                <div class="text-[10px] font-normal text-slate-500 dark:text-slate-400">Imej Resolusi Tinggi</div>
+                            </div>
                         </button>
-                        <button type="button" onclick="exportBatchSVG('both')" class="flex items-center justify-center gap-1 bg-white hover:bg-sky-600 hover:text-white text-sky-800 border border-sky-300 font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
-                            <span>1 SVG</span>
+
+                        <!-- 2. Download SVG (Bambu Studio Ready) -->
+                        <button id="btn-dl-svg" type="button" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all active:scale-95">
+                            <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                            <div class="text-left">
+                                <div>Muat Turun SVG</div>
+                                <div class="text-[10px] font-normal text-emerald-100">Vektor Bambu Studio</div>
+                            </div>
                         </button>
-                        <button type="button" onclick="openSTLModal({ mode: 'batch', target: 'both' })" class="flex items-center justify-center gap-1 bg-sky-700 hover:bg-sky-800 text-white font-bold py-2 px-2.5 rounded-xl text-xs transition cursor-pointer shadow-2xs">
-                            <i data-lucide="box" class="w-3.5 h-3.5 text-amber-300"></i>
-                            <span>1 STL</span>
+
+                        <!-- 3. Download STL (Bambu Studio Ready) -->
+                        <button id="btn-dl-stl" type="button" class="px-4 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-600/20 transition-all active:scale-95">
+                            <i data-lucide="box" class="w-4 h-4"></i>
+                            <div class="text-left">
+                                <div>Muat Turun STL</div>
+                                <div class="text-[10px] font-normal text-teal-100">Model 3D Bambu Studio</div>
+                            </div>
                         </button>
                     </div>
                 </div>
             </div>
+
         </section>
-
-        <!-- PANEL 3: SENARAI 10 KAD LUAS (BARIS ATAS RUMI, BARIS BAWAH 2 LAJUR BESAR JAWI & ARAB) -->
-        <section class="space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-                <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">10</span>
-                    Senarai 10 Ruangan Penukaran & Kotak Edit Besar
-                </h2>
-                <span class="text-xs font-medium text-slate-500">Klik terus pada kotak Jawi atau Arab untuk menyunting huruf dan baris harakat dengan mudah.</span>
-            </div>
-
-            <!-- Bekas untuk 10 Kad Baris -->
-            <div id="rows-container" class="space-y-6"></div>
-        </section>
-
-        <!-- Bar Tindakan Bawah -->
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 pb-6">
-            <button type="button" onclick="convertAllRowsAI()" 
-                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm sm:text-base px-8 py-4 rounded-2xl shadow-md hover:shadow-lg transition cursor-pointer">
-                <i data-lucide="sparkles" class="w-5 h-5"></i>
-                <span>Tukar Semua 10 Kotak Sekarang</span>
-            </button>
-        </div>
 
     </main>
 
-    <!-- MODAL PRATONTON & MUAT TURUN 3D STL INTERAKTIF -->
-    <div id="stl-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
-            <!-- Header Modal -->
-            <div class="hero-gradient text-white px-6 py-4 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="bg-white/20 p-2 rounded-xl">
-                        <i data-lucide="box" class="w-5 h-5 text-amber-200"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-extrabold text-base sm:text-lg" id="stl-modal-title">Pratonton & Muat Turun Model 3D (.STL)</h3>
-                        <p class="text-xs text-sky-100" id="stl-modal-subtitle">Pusing, zum dan laras ketebalan sebelum memuat turun fail STL</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSTLModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-xl transition cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Badan Modal -->
-            <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
-                <!-- Paparan Kanvas 3D Three.js -->
-                <div class="relative w-full h-72 sm:h-80 bg-gradient-to-b from-slate-800 to-slate-900 rounded-2xl overflow-hidden border border-slate-300 shadow-inner" id="stl-3d-container">
-                    <div id="stl-loading-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/85 text-white z-10">
-                        <div class="w-9 h-9 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-2.5"></div>
-                        <span class="text-sm font-semibold text-sky-100">Membina model geometri 3D...</span>
-                    </div>
-                    <div class="absolute bottom-3 left-3 flex items-center gap-2 text-[11px] font-medium text-slate-200 bg-slate-950/70 backdrop-blur-xs px-3 py-1.5 rounded-xl pointer-events-none">
-                        <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Seret untuk putar • Tatal untuk zum</span>
-                    </div>
-                    <button type="button" id="btn-auto-rotate" onclick="toggleAutoRotate()" 
-                        class="absolute top-3 right-3 inline-flex items-center gap-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 text-white backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                        <span id="auto-rotate-label">Putaran Auto: Hidup</span>
-                    </button>
-                </div>
-
-                <!-- Kawalan 3D -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-sky-50/70 p-4 rounded-2xl border border-sky-100">
-                    <div>
-                        <div class="flex justify-between text-sm font-bold text-slate-800 mb-1.5">
-                            <label for="stl-depth-slider">Ketebalan Huruf 3D</label>
-                            <span id="stl-depth-val" class="font-extrabold text-sky-700 bg-white px-2.5 py-0.5 rounded-lg border border-sky-200">4.0 mm</span>
-                        </div>
-                        <input id="stl-depth-slider" type="range" min="1" max="20" step="0.5" value="4" 
-                            class="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
-                            onchange="rebuild3DPreview()" oninput="document.getElementById('stl-depth-val').textContent = parseFloat(this.value).toFixed(1) + ' mm'">
-                        <p class="text-[11px] text-slate-500 mt-1.5">Saiz keseluruhan model mengikut pelaras saiz eksport utama.</p>
-                    </div>
-
-                    <div class="flex flex-col justify-center bg-white p-3.5 rounded-xl border border-sky-100">
-                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                            <input id="stl-baseplate-check" type="checkbox" onchange="onSTLBaseplateToggle()" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500">
-                            <span class="text-sm font-bold text-slate-800">Sertakan Tapak Latar (Baseplate)</span>
-                        </label>
-                        <p id="stl-baseplate-hint" class="text-[11px] text-slate-500 mt-1.5 pl-6">
-                            Mod semasa: <strong>Tiada Latar Belakang</strong> (huruf & tanda baris 3D sahaja).
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer Modal -->
-            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <span id="stl-stats-label" class="text-xs font-semibold text-slate-500">Sedia untuk cetakan 3D & CNC</span>
-                <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                    <button type="button" onclick="closeSTLModal()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 transition cursor-pointer text-sm">
-                        Tutup
-                    </button>
-                    <button type="button" onclick="triggerSTLDownload()" 
-                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold px-6 py-2.5 rounded-xl shadow-md transition cursor-pointer text-sm">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Muat Turun Fail .STL</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <p class="font-semibold text-slate-700">Studio Rumi ke Jawi (Kamus Dewan / DBP) & Arab Berbaris</p>
-            <p>Paparan Suntingan Luas • 10 Input Serentak • Muat Turun Berasingan & Gabungan 1 Fail (PNG, SVG, 3D STL)</p>
-        </div>
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        Jawi & Arab 3D Studio • Menyokong Eksport Vektor SVG & Model 3D STL terus ke Bambu Studio, OrcaSlicer & PrusaSlicer.
     </footer>
+
+    <!-- Kanvas Tersembunyi untuk Eksport PNG -->
+    <canvas id="export-png-canvas" class="hidden"></canvas>
 
     <script>
         // =========================================================================
-        // INISIALISASI 10 BARIS, FON VEKTOR OPENTYPE & KONFIGURASI ASAS
+        // 1. INISIALISASI IKON & STATE APLIKASI
         // =========================================================================
-        const TOTAL_ROWS = 10;
-        let currentSTLConfig = { mode: 'single', rowIndex: 1, target: 'jawi' };
-        let threeScene, threeCamera, threeRenderer, threeControls, currentMeshGroup;
-        let currentEditorFontSize = 38;
-        let currentEditorMinHeight = 130;
+        lucide.createIcons();
 
-        // Cache fon OpenType.js untuk laluan vektor sebenar (<path>) bagi SVG & 3D STL
-        const vectorFontCache = {};
-        let activeVectorFont = null;
-
-        const FONT_TTF_URLS = {
-            'Amiri': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Regular.ttf',
-            'Scheherazade New': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/scheherazadenew/ScheherazadeNew-Regular.ttf',
-            'Noto Naskh Arabic': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf',
-            'Cairo': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf'
+        const state = {
+            activeTarget: 'jawi', // 'jawi' atau 'arab'
+            fontFamily: 'Amiri',
+            isBold: false,
+            textColor: '#0f172a',
+            hasBackground: false,
+            bgColor: '#ffffff',
+            extraStroke: 0,
+            extrudeDepth: 5, // mm
+            modelWidth: 100, // mm
+            loadedFonts: {}, // Cache objek OpenType.js
+            currentSvgMarkup: '', // Markup SVG penuh yang dijana
+            currentSvgPathData: '',
+            currentSvgViewBox: { x: 0, y: 0, width: 400, height: 150 }
         };
 
-        const INITIAL_DATA = [
-            {
-                rumi: 'Selamat datang ke Negeri Kelantan Darul Naim',
-                jawi: 'سلامت داتڠ ك نڬري كلنتن دار النعيم',
-                arabic: 'أَهْلًا وَسَهْلًا بِكُمْ فِي وِلَايَةِ كِيلَانْتَان دَارِ النَّعِيمِ'
-            },
-            {
-                rumi: 'Dengan nama Allah Yang Maha Pemurah lagi Maha Penyayang',
-                jawi: 'دڠن نام الله يڠ مها ڤموره لاڬي مها ڤڽايڠ',
-                arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'
-            },
-            {
-                rumi: 'Ilmu pelita hidup',
-                jawi: 'علمو ڤليتا هيدوڤ',
-                arabic: 'الْعِلْمُ نُورُ الْحَيَاةِ'
-            }
-        ];
-
-        const TEN_SAMPLES = [
-            'Selamat datang ke Negeri Kelantan Darul Naim',
-            'Dengan nama Allah Yang Maha Pemurah lagi Maha Penyayang',
-            'Ilmu pelita hidup',
-            'Budi bahasa budaya kita',
-            'Masjid Negeri Sultan Ismail Petra',
-            'Sekolah Kebangsaan Kota Bharu',
-            'Pendidikan memacu kemajuan negara',
-            'Kebersihan sebahagian daripada iman',
-            'Selamat hari raya aidilfitri maaf zahir dan batin',
-            'Terima kasih atas kerjasama anda'
-        ];
-
-        window.addEventListener('DOMContentLoaded', () => {
-            render10Rows();
-            lucide.createIcons();
-            setupGlobalControls();
-            loadVectorFont('Amiri');
-        });
-
-        function loadVectorFont(fontName) {
-            const badge = document.getElementById('vector-engine-badge');
-            if (vectorFontCache[fontName]) {
-                activeVectorFont = vectorFontCache[fontName];
-                badge.textContent = `Enjin Vektor (${fontName}) Sedia`;
-                return;
-            }
-            badge.textContent = `Memuatkan Fon ${fontName}...`;
-            const url = FONT_TTF_URLS[fontName] || FONT_TTF_URLS['Amiri'];
-            opentype.load(url, (err, font) => {
-                if (!err && font) {
-                    vectorFontCache[fontName] = font;
-                    activeVectorFont = font;
-                    badge.textContent = `Enjin Vektor (${fontName}) Sedia`;
-                } else if (vectorFontCache['Amiri']) {
-                    activeVectorFont = vectorFontCache['Amiri'];
-                    badge.textContent = 'Enjin Vektor (Amiri) Sedia';
-                } else {
-                    badge.textContent = 'Enjin Vektor Asas Sedia';
-                }
-            });
-        }
-
-        // =========================================================================
-        // BINA 10 KAD LUAS:
-        // - BARIS ATAS: Nombor + Input Rumi + Butang Tukar Baris Ini
-        // - BARIS BAWAH (2 LAJUR PENUH 50%-50%): Kotak Jawi Besar & Kotak Arab Besar
-        // =========================================================================
-        function render10Rows() {
-            const container = document.getElementById('rows-container');
-            let html = '';
-
-            for (let i = 1; i <= TOTAL_ROWS; i++) {
-                const preset = INITIAL_DATA[i - 1] || { rumi: '', jawi: '', arabic: '' };
-                const badgeColors = [
-                    'bg-sky-600', 'bg-teal-600', 'bg-emerald-600', 'bg-amber-500', 'bg-indigo-600',
-                    'bg-rose-500', 'bg-cyan-600', 'bg-purple-600', 'bg-orange-500', 'bg-blue-600'
-                ];
-                const badgeBg = badgeColors[(i - 1) % badgeColors.length];
-
-                html += `
-                <article id="row-card-${i}" class="bg-white rounded-3xl shadow-sm border border-slate-200 hover:border-sky-300 transition-all overflow-hidden">
-                    
-                    <!-- BARIS ATAS KAD: NOMBOR + INPUT RUMI + BUTANG TUKAR BARIS INI -->
-                    <div class="bg-slate-50 px-4 sm:px-6 py-4 border-b border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center gap-3">
-                        <div class="flex items-center gap-3 shrink-0">
-                            <span class="w-9 h-9 rounded-2xl ${badgeBg} text-white text-sm font-extrabold flex items-center justify-center shadow-xs">
-                                ${i}
-                            </span>
-                            <label for="rumi-${i}" class="text-sm font-extrabold text-slate-800 whitespace-nowrap">
-                                Tulisan Rumi #${i}:
-                            </label>
-                        </div>
-
-                        <div class="flex-grow">
-                            <input type="text" id="rumi-${i}" value="${preset.rumi.replace(/"/g, '&quot;')}"
-                                oninput="onRumiInput(${i})"
-                                onkeydown="if(event.key==='Enter'){ event.preventDefault(); convertSingleRowAI(${i}); }"
-                                class="w-full rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 px-4 py-2.5 text-base font-semibold text-slate-800 transition"
-                                placeholder="Taip perkataan atau ayat Rumi #${i} di sini..." />
-                        </div>
-
-                        <div class="flex items-center gap-2 shrink-0 justify-end">
-                            <button type="button" id="btn-row-convert-${i}" onclick="convertSingleRowAI(${i})" 
-                                class="inline-flex items-center justify-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
-                                <i data-lucide="sparkles" class="w-4 h-4 text-amber-200"></i>
-                                <span>Tukar Baris Ini</span>
-                            </button>
-                            <button type="button" onclick="clearSingleRow(${i})" 
-                                class="inline-flex items-center justify-center bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 p-2.5 rounded-xl transition cursor-pointer" title="Kosongkan Baris #${i}">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- BARIS BAWAH KAD: 2 LAJUR LUAS (50% - 50%) UNTUK JAWI & ARAB -->
-                    <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-                        
-                        <!-- LAJUR KIRI (50%): KOTAK EDIT BESAR TULISAN JAWI (DBP) -->
-                        <div class="flex flex-col justify-between bg-emerald-50/45 rounded-2xl p-4 sm:p-5 border border-emerald-200">
-                            <div>
-                                <div class="flex items-center justify-between mb-2.5">
-                                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-2">
-                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                                        Tulisan Jawi (Kamus Dewan / DBP)
-                                    </span>
-                                    <button type="button" onclick="copyText('jawi-${i}')" 
-                                        class="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-100 hover:bg-emerald-200/80 px-3 py-1 rounded-xl transition cursor-pointer">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                        <span>Salin</span>
-                                    </button>
-                                </div>
-
-                                <!-- Kotak Textarea Edit Besar -->
-                                <div class="preview-surface rounded-2xl border-2 border-emerald-200/90 focus-within:border-emerald-500 p-3 checkerboard-light transition-all shadow-2xs">
-                                    <textarea id="jawi-${i}" dir="rtl" lang="ms-Arab" rows="2"
-                                        class="arabic-editor dynamic-text-area w-full bg-transparent text-right focus:outline-none resize-y px-2"
-                                        style="font-family: 'Amiri', serif; font-size: ${currentEditorFontSize}px; min-height: ${currentEditorMinHeight}px; color: #0f172a;"
-                                        placeholder="توليسن جاوي اكن ترفاڤر دسيني...">${preset.jawi}</textarea>
-                                </div>
-
-                                <!-- Butang Sisip Huruf Khas Jawi Besar & Mudah Diklik -->
-                                <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
-                                    <span class="text-[11px] font-bold text-emerald-800/75">Huruf Jawi:</span>
-                                    <div class="flex flex-wrap items-center gap-1.5" dir="rtl">
-                                        ${['چ','ڠ','ڤ','ݢ','ڬ','ۏ','ڽ','ء'].map(ch => 
-                                            `<button type="button" onclick="insertChar('jawi-${i}', '${ch}')" 
-                                                class="w-9 h-9 bg-white hover:bg-emerald-600 hover:text-white border border-emerald-300 rounded-xl text-lg font-bold text-slate-800 shadow-2xs transition cursor-pointer">${ch}</button>`
-                                        ).join('')}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Muat Turun Individu Jawi -->
-                            <div class="mt-4 pt-3.5 border-t border-emerald-200/70">
-                                <div class="grid grid-cols-3 gap-2">
-                                    <button type="button" onclick="exportSinglePNG(${i}, 'jawi')" 
-                                        class="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="image" class="w-4 h-4"></i>
-                                        <span>PNG</span>
-                                    </button>
-                                    <button type="button" onclick="exportSingleSVG(${i}, 'jawi')" 
-                                        class="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
-                                        <span>SVG</span>
-                                    </button>
-                                    <button type="button" onclick="openSTLModal({ mode: 'single', rowIndex: ${i}, target: 'jawi' })" 
-                                        class="flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="box" class="w-4 h-4 text-amber-300"></i>
-                                        <span>STL</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- LAJUR KANAN (50%): KOTAK EDIT BESAR TULISAN ARAB (BERBARIS PENUH) -->
-                        <div class="flex flex-col justify-between bg-amber-50/45 rounded-2xl p-4 sm:p-5 border border-amber-200">
-                            <div>
-                                <div class="flex items-center justify-between mb-2.5">
-                                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-950 flex items-center gap-2">
-                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                                        Tulisan Arab (Berbaris Penuh)
-                                    </span>
-                                    <button type="button" onclick="copyText('arabic-${i}')" 
-                                        class="inline-flex items-center gap-1 text-xs font-bold text-amber-900 hover:text-amber-950 bg-amber-100 hover:bg-amber-200/80 px-3 py-1 rounded-xl transition cursor-pointer">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                        <span>Salin</span>
-                                    </button>
-                                </div>
-
-                                <!-- Kotak Textarea Edit Besar -->
-                                <div class="preview-surface rounded-2xl border-2 border-amber-200/90 focus-within:border-amber-500 p-3 checkerboard-light transition-all shadow-2xs">
-                                    <textarea id="arabic-${i}" dir="rtl" lang="ar" rows="2"
-                                        class="arabic-editor dynamic-text-area w-full bg-transparent text-right focus:outline-none resize-y px-2"
-                                        style="font-family: 'Amiri', serif; font-size: ${currentEditorFontSize}px; min-height: ${currentEditorMinHeight}px; color: #0f172a;"
-                                        placeholder="الْكِتَابَةُ الْعَرَبِيَّةُ بِالتَّشْكِيلِ...">${preset.arabic}</textarea>
-                                </div>
-
-                                <!-- Butang Sisip Tanda Baris Arab Besar & Mudah Diklik -->
-                                <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
-                                    <span class="text-[11px] font-bold text-amber-900/75">Baris (Harakat):</span>
-                                    <div class="flex flex-wrap items-center gap-1.5" dir="rtl">
-                                        ${[
-                                            {c: '\u064E', l: 'ـَ', t: 'Fathah'},
-                                            {c: '\u0650', l: 'ـِ', t: 'Kasrah'},
-                                            {c: '\u064F', l: 'ـُ', t: 'Dammah'},
-                                            {c: '\u0652', l: 'ـْ', t: 'Sukun'},
-                                            {c: '\u0651', l: 'ـّ', t: 'Syaddah'},
-                                            {c: '\u064B', l: 'ـً', t: 'Fathatain'},
-                                            {c: '\u064D', l: 'ـٍ', t: 'Kasratain'},
-                                            {c: '\u064C', l: 'ـٌ', t: 'Dammatain'}
-                                        ].map(h => 
-                                            `<button type="button" onclick="insertChar('arabic-${i}', '${h.c}')" title="${h.t}"
-                                                class="w-9 h-9 bg-white hover:bg-amber-500 hover:text-white border border-amber-300 rounded-xl text-lg font-bold text-slate-800 shadow-2xs transition cursor-pointer">${h.l}</button>`
-                                        ).join('')}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Muat Turun Individu Arab -->
-                            <div class="mt-4 pt-3.5 border-t border-amber-200/70">
-                                <div class="grid grid-cols-3 gap-2">
-                                    <button type="button" onclick="exportSinglePNG(${i}, 'arabic')" 
-                                        class="flex items-center justify-center gap-1.5 bg-white hover:bg-amber-600 hover:text-white text-amber-900 border border-amber-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="image" class="w-4 h-4"></i>
-                                        <span>PNG</span>
-                                    </button>
-                                    <button type="button" onclick="exportSingleSVG(${i}, 'arabic')" 
-                                        class="flex items-center justify-center gap-1.5 bg-white hover:bg-amber-600 hover:text-white text-amber-900 border border-amber-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
-                                        <span>SVG</span>
-                                    </button>
-                                    <button type="button" onclick="openSTLModal({ mode: 'single', rowIndex: ${i}, target: 'arabic' })" 
-                                        class="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs">
-                                        <i data-lucide="box" class="w-4 h-4 text-white"></i>
-                                        <span>STL</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </article>`;
-            }
-
-            container.innerHTML = html;
-        }
-
-        // =========================================================================
-        // PELARAS SAIZ PAPARAN KOTAK EDIT (KECIL / SEDERHANA / BESAR / SANGAT BESAR)
-        // =========================================================================
-        function setEditorZoom(levelKey, fontPx, minHeightPx) {
-            currentEditorFontSize = fontPx;
-            currentEditorMinHeight = minHeightPx;
-
-            const labels = {
-                'sm': `Kecil (${fontPx}px)`,
-                'md': `Sederhana (${fontPx}px)`,
-                'lg': `Besar (${fontPx}px)`,
-                'xl': `Sangat Besar (${fontPx}px)`
-            };
-            document.getElementById('editor-zoom-badge').textContent = labels[levelKey] || `${fontPx}px`;
-
-            // Kemas kini gaya aktif pada butang pilihan
-            document.querySelectorAll('.zoom-btn').forEach(btn => {
-                if (btn.dataset.zoom === levelKey) {
-                    btn.className = 'zoom-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-indigo-600 text-white border border-indigo-600 shadow-2xs transition cursor-pointer';
-                } else {
-                    btn.className = 'zoom-btn py-2 px-1 rounded-xl text-xs font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer';
-                }
-            });
-
-            // Besarkan/kecilkan kesemua 20 kotak edit Jawi & Arab secara langsung
-            document.querySelectorAll('.dynamic-text-area').forEach(el => {
-                el.style.fontSize = fontPx + 'px';
-                el.style.minHeight = minHeightPx + 'px';
-            });
-        }
-
-        // =========================================================================
-        // KAWALAN GAYA GLOBAL (SAIZ EKSPORT, KHAT, WARNA & LATAR BELAKANG)
-        // =========================================================================
-        function setupGlobalControls() {
-            const sizeSlider = document.getElementById('font-size-slider');
-            const sizeValue = document.getElementById('font-size-value');
-            const fontSelect = document.getElementById('font-family-select');
-            const textColorPicker = document.getElementById('text-color-picker');
-            const bgColorPicker = document.getElementById('bg-color-picker');
-            const transparentToggle = document.getElementById('transparent-bg-toggle');
-
-            sizeSlider.addEventListener('input', (e) => {
-                sizeValue.textContent = e.target.value + 'px';
-            });
-
-            fontSelect.addEventListener('change', (e) => {
-                const fontName = e.target.value;
-                const family = `'${fontName}', serif`;
-                document.querySelectorAll('.dynamic-text-area').forEach(el => {
-                    el.style.fontFamily = family;
-                });
-                loadVectorFont(fontName);
-            });
-
-            textColorPicker.addEventListener('input', (e) => {
-                setTextColor(e.target.value);
-            });
-
-            transparentToggle.addEventListener('change', syncBackgroundPreview);
-            bgColorPicker.addEventListener('input', () => {
-                if (transparentToggle.checked) transparentToggle.checked = false;
-                syncBackgroundPreview();
-            });
-        }
-
-        function setTextColor(hex) {
-            document.getElementById('text-color-picker').value = hex;
-            document.getElementById('text-color-hex').textContent = hex.toUpperCase();
-            document.querySelectorAll('.dynamic-text-area').forEach(el => {
-                el.style.color = hex;
-            });
-        }
-
-        function syncBackgroundPreview() {
-            const isTransparent = document.getElementById('transparent-bg-toggle').checked;
-            const bgColor = document.getElementById('bg-color-picker').value;
-            const bgRow = document.getElementById('bg-color-row');
-            document.getElementById('bg-color-hex').textContent = bgColor.toUpperCase();
-
-            document.querySelectorAll('.preview-surface').forEach(box => {
-                if (isTransparent) {
-                    box.classList.add('checkerboard-light');
-                    box.style.backgroundColor = '';
-                } else {
-                    box.classList.remove('checkerboard-light');
-                    box.style.backgroundColor = bgColor;
-                }
-            });
-
-            if (isTransparent) {
-                bgRow.classList.add('opacity-45', 'pointer-events-none');
-            } else {
-                bgRow.classList.remove('opacity-45', 'pointer-events-none');
-            }
-        }
-
-        // =========================================================================
-        // FUNGSI BANTUAN INPUT & CONTOH PANTAS
-        // =========================================================================
-        function fill10Samples() {
-            for (let i = 1; i <= TOTAL_ROWS; i++) {
-                document.getElementById(`rumi-${i}`).value = TEN_SAMPLES[i - 1] || '';
-                onRumiInput(i);
-            }
-            convertAllRowsAI();
-        }
-
-        function clearAllRows() {
-            for (let i = 1; i <= TOTAL_ROWS; i++) {
-                document.getElementById(`rumi-${i}`).value = '';
-                document.getElementById(`jawi-${i}`).value = '';
-                document.getElementById(`arabic-${i}`).value = '';
-            }
-            showToast('Semua 10 ruangan telah dikosongkan.', 'info');
-        }
-
-        function clearSingleRow(i) {
-            document.getElementById(`rumi-${i}`).value = '';
-            document.getElementById(`jawi-${i}`).value = '';
-            document.getElementById(`arabic-${i}`).value = '';
-        }
-
-        function copyText(elementId) {
-            const el = document.getElementById(elementId);
-            if (!el.value.trim()) {
-                showToast('Tiada tulisan untuk disalin.', 'warning');
-                return;
-            }
-            el.select();
-            document.execCommand('copy');
-            showToast('Tulisan berjaya disalin!', 'success');
-        }
-
-        function insertChar(elementId, char) {
-            const el = document.getElementById(elementId);
-            const start = el.selectionStart;
-            const end = el.selectionEnd;
-            const val = el.value;
-            el.value = val.substring(0, start) + char + val.substring(end);
-            el.selectionStart = el.selectionEnd = start + char.length;
-            el.focus();
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let style = 'bg-slate-800 text-white border-slate-700';
-            let icon = 'info';
-            if (type === 'success') { style = 'bg-teal-700 text-white border-teal-500'; icon = 'check-circle'; }
-            if (type === 'warning') { style = 'bg-amber-500 text-white border-amber-400'; icon = 'alert-circle'; }
-            if (type === 'error') { style = 'bg-rose-600 text-white border-rose-400'; icon = 'x-circle'; }
-
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 ${style}`;
-            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        // =========================================================================
-        // PENUKARAN PANTAS TEMPATAN & PENUKARAN TEPAT KAMUS DEWAN (GEMINI API)
-        // =========================================================================
-        const kamusAsasDBP = {
-            'selamat': 'سلامت', 'datang': 'داتڠ', 'ke': 'ك', 'negeri': 'نڬري',
-            'kelantan': 'كلنتن', 'darul': 'دار', 'naim': 'النعيم', 'malaysia': 'مليسيا',
-            'terima': 'تريما', 'kasih': 'كاسيه', 'dengan': 'دڠن', 'nama': 'نام',
-            'allah': 'الله', 'yang': 'يڠ', 'maha': 'مها', 'pemurah': 'ڤموره',
-            'lagi': 'لاڬي', 'penyayang': 'ڤڽايڠ', 'ilmu': 'علمو', 'pelita': 'ڤليتا',
-            'hidup': 'هيدوڤ', 'budi': 'بودي', 'bahasa': 'بهاس', 'budaya': 'بودايا',
-            'kita': 'كيت', 'masjid': 'مسجد', 'sultan': 'سلطان', 'ismail': 'إسماعيل',
-            'petra': 'ڤيترا', 'sekolah': 'سكوله', 'kebangsaan': 'كبڠساءن', 'kota': 'كوت',
-            'bharu': 'بهارو', 'pendidikan': 'ڤنديديقن', 'memacu': 'مماچو', 'kemajuan': 'كماجوان',
-            'negara': 'نڬارا', 'kebersihan': 'كبرسيهن', 'sebahagian': 'سبهاڬين',
-            'daripada': 'درڤد', 'iman': 'ايمان', 'hari': 'هاري', 'raya': 'راي',
-            'aidilfitri': 'عيد الفطري', 'maaf': 'معاف', 'zahir': 'ظاهر', 'dan': 'دان',
-            'batin': 'باطن', 'atas': 'اتس', 'kerjasama': 'كرجاسام', 'anda': 'اندا'
+        // Peta URL fail TTF yang stabil untuk OpenType.js
+        const FONT_URLS = {
+            'Amiri-Regular': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Regular.ttf',
+            'Amiri-Bold': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Bold.ttf',
+            'Noto Naskh Arabic-Regular': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf',
+            'Noto Naskh Arabic-Bold': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf',
+            'Scheherazade New-Regular': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Regular.ttf',
+            'Scheherazade New-Bold': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Bold.ttf',
+            'Reem Kufi-Regular': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Bold.ttf',
+            'Reem Kufi-Bold': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Bold.ttf',
+            'Aref Ruqaa-Regular': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Regular.ttf',
+            'Aref Ruqaa-Bold': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiri/Amiri-Bold.ttf'
         };
 
-        function onRumiInput(rowIndex) {
-            const val = document.getElementById(`rumi-${rowIndex}`).value;
-            if (!val.trim()) {
-                document.getElementById(`jawi-${rowIndex}`).value = '';
-                document.getElementById(`arabic-${rowIndex}`).value = '';
-                return;
+        // Kamus frasa & kata untuk penukaran Rumi ke Jawi & terjemahan Arab (lengkap dengan baris/harakat)
+        const PHRASE_MAP = {
+            'selamat datang': { jawi: 'سلامت داتڠ', arab: 'أَهْلًا وَسَهْلًا' },
+            'selamat pagi': { jawi: 'سلامت ڤاݢي', arab: 'صَبَاحُ الْخَيْرِ' },
+            'selamat petang': { jawi: 'سلامت ڤتڠ', arab: 'مَسَاءُ الْخَيْرِ' },
+            'selamat malam': { jawi: 'سلامت مالم', arab: 'لَيْلَةٌ سَعِيدَةٌ' },
+            'assalamualaikum': { jawi: 'السلام عليكم', arab: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ' },
+            'bismillah': { jawi: 'بسم الله', arab: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+            'alhamdulillah': { jawi: 'الحمد لله', arab: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ' },
+            'terima kasih': { jawi: 'تريما کاسيه', arab: 'شُكْرًا جَزِيلًا' },
+            'selamat datang ke malaysia': { jawi: 'سلامت داتڠ ک مليسيا', arab: 'أَهْلًا بِكُمْ فِي مَالِيزِيَا' },
+            'allah': { jawi: 'الله', arab: 'اللَّهُ' },
+            'muhammad': { jawi: 'محمد', arab: 'مُحَمَّدٌ' },
+            'malaysia': { jawi: 'مليسيا', arab: 'مَالِيزِيَا' },
+            'rumah': { jawi: 'رومه', arab: 'بَيْتٌ' },
+            'sekolah': { jawi: 'سکوله', arab: 'مَدْرَسَةٌ' },
+            'masjid': { jawi: 'مسجد', arab: 'مَسْجِدٌ' },
+            'ilmu': { jawi: 'علمو', arab: 'عِلْمٌ' },
+            'cahaya': { jawi: 'چهاي', arab: 'نُورٌ' },
+            'damai': { jawi: 'دامي', arab: 'سَلَامٌ' },
+            'aman': { jawi: 'امان', arab: 'أَمَانٌ' },
+            'berjaya': { jawi: 'برجاي', arab: 'نَجَاحٌ' },
+            'keluarga': { jawi: 'کلوارݢ', arab: 'عَائِلَةٌ' },
+            'sahabat': { jawi: 'صحابت', arab: 'صَدِيقٌ' },
+            'buku': { jawi: 'بوکو', arab: 'كِتَابٌ' },
+            'air': { jawi: 'اير', arab: 'مَاءٌ' },
+            'bumi': { jawi: 'بومي', arab: 'أَرْضٌ' },
+            'langit': { jawi: 'لاڠيت', arab: 'سَمَاءٌ' },
+            'hati': { jawi: 'هاتي', arab: 'قَلْبٌ' },
+            'kasih': { jawi: 'کاسيه', arab: 'مَحَبَّةٌ' },
+            'sayang': { jawi: 'سايڠ', arab: 'حُبٌّ' },
+            'nama': { jawi: 'نام', arab: 'اِسْمٌ' },
+            'saya': { jawi: 'ساي', arab: 'أَنَا' },
+            'nama saya': { jawi: 'نام ساي', arab: 'اِسْمِي' },
+            'kamu': { jawi: 'کامو', arab: 'أَنْتَ' },
+            'dia': { jawi: 'دي', arab: 'هُوَ' },
+            'kita': { jawi: 'کيت', arab: 'نَحْنُ' },
+            'mereka': { jawi: 'مريک', arab: 'هُمْ' },
+            'apa': { jawi: 'اڤ', arab: 'مَاذَا' },
+            'siapa': { jawi: 'سياڤ', arab: 'مَنْ' },
+            'di mana': { jawi: 'د مان', arab: 'أَيْنَ' },
+            'bagaimana': { jawi: 'باݢايمان', arab: 'كَيْفَ' },
+            'apa khabar': { jawi: 'اڤ خبر', arab: 'كَيْفَ حَالُكَ' },
+            'baik': { jawi: 'باءيق', arab: 'جَيِّدٌ' },
+            'besar': { jawi: 'بسر', arab: 'كَبِيرٌ' },
+            'kecil': { jawi: 'کچيل', arab: 'صَغِيرٌ' },
+            'baru': { jawi: 'بارو', arab: 'جَدِيدٌ' },
+            'lama': { jawi: 'لام', arab: 'قَدِيمٌ' },
+            'indah': { jawi: 'اينده', arab: 'جَمِيلٌ' },
+            'cantik': { jawi: 'چنتيق', arab: 'جَمِيلَةٌ' },
+            'gembira': { jawi: 'ݢمبيرا', arab: 'سَعِيدٌ' },
+            'sedih': { jawi: 'سيديه', arab: 'حَزِينٌ' },
+            'makan': { jawi: 'ماکن', arab: 'أَكَلَ' },
+            'minum': { jawi: 'مينوم', arab: 'شَرِبَ' },
+            'pergi': { jawi: 'ڤرݢي', arab: 'ذَهَبَ' },
+            'datang': { jawi: 'داتڠ', arab: 'جَاءَ' },
+            'belajar': { jawi: 'بلاجر', arab: 'تَعَلَّمَ' },
+            'mengajar': { jawi: 'مڠاجر', arab: 'عَلَّمَ' },
+            'guru': { jawi: 'ݢورو', arab: 'مُعَلِّمٌ' },
+            'pelajar': { jawi: 'ڤلاجر', arab: 'طَالِبٌ' },
+            'bapa': { jawi: 'باڤ', arab: 'أَبٌ' },
+            'ibu': { jawi: 'ايبو', arab: 'أُمٌّ' },
+            'anak': { jawi: 'انق', arab: 'اِبْنٌ' },
+            'abang': { jawi: 'ابڠ', arab: 'أَخٌ' },
+            'kakak': { jawi: 'کاکق', arab: 'أُخْتٌ' },
+            'hari': { jawi: 'هاري', arab: 'يَوْمٌ' },
+            'bulan': { jawi: 'بولن', arab: 'شَهْرٌ' },
+            'tahun': { jawi: 'تاهون', arab: 'سَنَةٌ' },
+            'waktu': { jawi: 'وقتو', arab: 'وَقْتٌ' },
+            'negara': { jawi: 'نݢارا', arab: 'دَوْلَةٌ' },
+            'kota': { jawi: 'کوت', arab: 'مَدِينَةٌ' },
+            'kampung': { jawi: 'کمڤوڠ', arab: 'قَرْيَةٌ' },
+            'jalan': { jawi: 'جالن', arab: 'طَرِيقٌ' },
+            'pintu': { jawi: 'ڤينتو', arab: 'بَابٌ' },
+            'matahari': { jawi: 'ماتهاري', arab: 'شَمْسٌ' },
+            'bulan purnama': { jawi: 'بولن ڤورنام', arab: 'بَدْرٌ' },
+            'bintang': { jawi: 'بينتڠ', arab: 'نَجْمٌ' },
+            'ke': { jawi: 'ک', arab: 'إِلَى' },
+            'di': { jawi: 'د', arab: 'فِي' },
+            'dari': { jawi: 'دري', arab: 'مِنْ' },
+            'dan': { jawi: 'دن', arab: 'وَ' },
+            'dengan': { jawi: 'دڠن', arab: 'مَعَ' },
+            'untuk': { jawi: 'اونتوق', arab: 'لِأَجْلِ' },
+            'ini': { jawi: 'ايني', arab: 'هَٰذَا' },
+            'itu': { jawi: 'ايتو', arab: 'ذَٰلِكَ' }
+        };
+
+        /**
+         * Menambah tanda baris/harakat asas secara automatik pada teks Arab yang belum berbaris.
+         */
+        function addBasicHarakat(arabicText) {
+            if (!arabicText || !arabicText.trim()) return arabicText;
+
+            const HARAKAT_MARKS = /[\u064B-\u065F\u0670]/;
+            if (HARAKAT_MARKS.test(arabicText)) {
+                return arabicText;
             }
-            const tokens = val.split(/(\s+)/);
-            const draft = tokens.map(t => {
-                if (/\s+/.test(t)) return t;
-                const clean = t.toLowerCase().replace(/[^a-z0-9'-]/g, '');
-                if (kamusAsasDBP[clean]) return kamusAsasDBP[clean];
-                let s = clean
-                    .replace(/ny/g, 'ڽ').replace(/ng/g, 'ڠ').replace(/sy/g, 'ش')
-                    .replace(/kh/g, 'خ').replace(/gh/g, 'غ').replace(/th/g, 'ث').replace(/ch/g, 'چ')
-                    .replace(/^a/, 'ا').replace(/^e/, 'اي').replace(/^i/, 'اي').replace(/^o/, 'او').replace(/^u/, 'او');
-                const map = {
-                    'a':'ا','b':'ب','c':'چ','d':'د','e':'','f':'ف','g':'ڬ','h':'ه','i':'ي',
-                    'j':'ج','k':'ك','l':'ل','m':'م','n':'ن','o':'و','p':'ڤ','q':'ق','r':'ر',
-                    's':'س','t':'ت','u':'و','v':'ۏ','w':'و','x':'كس','y':'ي','z':'ز'
-                };
+
+            const VOWEL_LETTERS = new Set(['\u0627', '\u0648', '\u064A', '\u0649', '\u0622', '\u0623', '\u0625']);
+            const words = arabicText.split(/(\s+)/);
+
+            return words.map((token) => {
+                if (!token.trim() || /^\s+$/.test(token)) return token;
+                const chars = Array.from(token);
                 let out = '';
-                for (let idx = 0; idx < s.length; idx++) {
-                    const ch = s[idx];
-                    if (ch === 'a' && idx > 0 && idx < s.length - 1 && !'aeiou'.includes(s[idx+1])) {
-                        if (idx + 2 < s.length && 'aeiou'.includes(s[idx+2])) out += 'ا';
-                    } else if (map[ch] !== undefined) {
-                        out += map[ch];
-                    } else {
-                        out += ch;
-                    }
-                }
-                if (clean.endsWith('k') && out.endsWith('ك')) out = out.slice(0, -1) + 'ق';
-                return out;
-            }).join('');
-            document.getElementById(`jawi-${rowIndex}`).value = draft;
-        }
 
-        const SYSTEM_PROMPT_DBP = `Anda ialah Munsyi Dewan (Pakar Bahasa Melayu & Tulisan Jawi Dewan Bahasa dan Pustaka - DBP Malaysia) serta Pakar Bahasa Arab.
-Tukarkan setiap item Rumi yang diberikan kepada DUA output tepat:
-1. "jawi": Ejaan Jawi Terkini Kamus Dewan / Pedoman Umum Ejaan Jawi Bahasa Melayu DBP (patuhi hukum Darlung & luar Darlung, pemisahan kata sendi nama 'di'/'ke' vs imbuhan 'di-'/'ke-', ejaan kata serapan Arab yang sebati seperti الله، السلام عليكم، عيد الفطري، معاف، ظاهر، باطن، ejaan kata pinjaman Inggeris baku, huruf khas چ، ڠ، ڤ، ڬ/ݢ، ۏ، ڽ, dan kedudukan hamzah DBP seperti كبڠساءن، كراجاءن).
-2. "arabic": Terjemahan Bahasa Arab Fusha yang fasih & tepat (atau transliterasi tepat bagi nama khas tempat/orang) LENGKAP DENGAN BARIS PENUH (Tashkeel / Harakat: فَتحَة، كَسرَة، ضَمَّة، سُكُون، شَدَّة، تَنوِين) pada setiap huruf.`;
+                for (let i = 0; i < chars.length; i++) {
+                    const ch = chars[i];
+                    const nextCh = chars[i + 1];
+                    const isArabicLetter = /[\u0621-\u064A\u0671-\u06D3]/.test(ch);
+                    const nextIsMark = nextCh && HARAKAT_MARKS.test(nextCh);
 
-        async function convertSingleRowAI(rowIndex) {
-            const rumiText = document.getElementById(`rumi-${rowIndex}`).value.trim();
-            if (!rumiText) {
-                showToast(`Sila taip perkataan Rumi pada Baris #${rowIndex} dahulu.`, 'warning');
-                return;
-            }
+                    out += ch;
 
-            const btn = document.getElementById(`btn-row-convert-${rowIndex}`);
-            const originalHTML = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full"></span><span>Menukar...</span>`;
-
-            try {
-                const results = await callGeminiBatchConvert([{ index: rowIndex, text: rumiText }]);
-                if (results && results.length > 0) {
-                    const item = results[0];
-                    if (item.jawi) document.getElementById(`jawi-${rowIndex}`).value = item.jawi;
-                    if (item.arabic) document.getElementById(`arabic-${rowIndex}`).value = item.arabic;
-                    showToast(`Baris #${rowIndex} berjaya ditukar mengikut Kamus Dewan!`, 'success');
-                }
-            } catch (err) {
-                console.error(err);
-                showToast(`Ralat menukar Baris #${rowIndex}. Cuba lagi.`, 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
-                lucide.createIcons();
-            }
-        }
-
-        async function convertAllRowsAI() {
-            const itemsToConvert = [];
-            for (let i = 1; i <= TOTAL_ROWS; i++) {
-                const txt = document.getElementById(`rumi-${i}`).value.trim();
-                if (txt) {
-                    itemsToConvert.push({ index: i, text: txt });
-                }
-            }
-
-            if (itemsToConvert.length === 0) {
-                showToast('Sila isi sekurang-kurangnya 1 kotak Rumi terlebih dahulu.', 'warning');
-                return;
-            }
-
-            const btn = document.getElementById('btn-convert-all');
-            const btnText = document.getElementById('btn-convert-all-text');
-            btn.disabled = true;
-            btnText.textContent = `Menukar ${itemsToConvert.length} Kotak (Kamus Dewan & Arab)...`;
-
-            try {
-                const results = await callGeminiBatchConvert(itemsToConvert);
-                results.forEach(res => {
-                    if (res.index >= 1 && res.index <= TOTAL_ROWS) {
-                        if (res.jawi) document.getElementById(`jawi-${res.index}`).value = res.jawi;
-                        if (res.arabic) document.getElementById(`arabic-${res.index}`).value = res.arabic;
-                    }
-                });
-                showToast(`Selesai! ${results.length} ruangan ditukar dengan tepat.`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Ralat semasa penukaran serentak. Sila cuba lagi.', 'error');
-            } finally {
-                btn.disabled = false;
-                btnText.textContent = 'Tukar Semua 10 Kotak (Jawi & Arab)';
-            }
-        }
-
-        async function callGeminiBatchConvert(items) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-            const payload = {
-                contents: [{
-                    parts: [{
-                        text: `Tukarkan senarai teks Rumi berikut kepada Jawi (Kamus Dewan terkini) dan Arab (berbaris penuh):\n${JSON.stringify(items)}`
-                    }]
-                }],
-                systemInstruction: {
-                    parts: [{ text: SYSTEM_PROMPT_DBP }]
-                },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "ARRAY",
-                        items: {
-                            type: "OBJECT",
-                            properties: {
-                                index: { type: "INTEGER" },
-                                jawi: { type: "STRING" },
-                                arabic: { type: "STRING" }
-                            },
-                            required: ["index", "jawi", "arabic"]
+                    if (isArabicLetter && !nextIsMark && !VOWEL_LETTERS.has(ch)) {
+                        if (i === chars.length - 1) {
+                            out += '\u064F';
+                        } else if (ch === '\u0648') {
+                            out += '\u064F';
+                        } else if (ch === '\u064A') {
+                            out += '\u0650';
+                        } else {
+                            out += '\u064E';
                         }
                     }
                 }
+                return out;
+            }).join('');
+        }
+
+        /**
+         * Menyisip aksara Jawi atau tanda baris (harakat) pada posisi kursor textarea.
+         */
+        function insertAtCursor(textareaId, charToInsert) {
+            const el = document.getElementById(textareaId);
+            if (!el) return;
+
+            const start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+            const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+            const currentVal = el.value;
+
+            el.value = currentVal.slice(0, start) + charToInsert + currentVal.slice(end);
+            el.focus();
+            const newPos = start + charToInsert.length;
+            el.setSelectionRange(newPos, newPos);
+
+            refreshStudioPreviews();
+        }
+
+        /**
+         * Menterjemah perkataan/nama Rumi ke bentuk Arab (termasuk transliterasi nama khas).
+         */
+        function transliterateNameToArabic(word) {
+            const w = word.toLowerCase().trim();
+            if (!w) return '';
+
+            const nameOverrides = {
+                'muhammad': 'مُحَمَّدٌ',
+                'mohammad': 'مُحَمَّدٌ',
+                'ahmad': 'أَحْمَدُ',
+                'ali': 'عَلِيٌّ',
+                'umar': 'عُمَرُ',
+                'uthman': 'عُثْمَانُ',
+                'abu': 'أَبُو',
+                'bakar': 'بَكْرٍ',
+                'hafidz': 'حَافِظٌ',
+                'hafiz': 'حَافِظٌ',
+                'hakim': 'حَكِيمٌ',
+                'aiman': 'أَيْمَنُ',
+                'arif': 'عَارِفٌ',
+                'danish': 'دَانِشٌ',
+                'farhan': 'فَرْحَانُ',
+                'irfan': 'عِرْفَانُ',
+                'luqman': 'لُقْمَانُ',
+                'nur': 'نُورٌ',
+                'noor': 'نُورٌ',
+                'aisyah': 'عَائِشَةُ',
+                'aisha': 'عَائِشَةُ',
+                'khadijah': 'خَدِيجَةُ',
+                'fatimah': 'فَاطِمَةُ',
+                'maryam': 'مَرْيَمُ',
+                'zainab': 'زَيْنَبُ',
+                'hannah': 'حَنَّةُ',
+                'adam': 'آدَمُ',
+                'ibrahim': 'إِبْرَاهِيمُ',
+                'ismail': 'إِسْمَاعِيلُ',
+                'ishaq': 'إِسْحَاقُ',
+                'yaqub': 'يَعْقُوبُ',
+                'yusuf': 'يُوسُفُ',
+                'musa': 'مُوسَى',
+                'isa': 'عِيسَى',
+                'sulaiman': 'سُلَيْمَانُ',
+                'daud': 'دَاوُدُ',
+                'idris': 'إِدْرِيسُ',
+                'nuh': 'نُوحٌ',
+                'harun': 'هَارُونُ'
             };
 
-            const data = await fetchWithRetry(apiUrl, payload);
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!rawText) throw new Error('Tiada respons dari Gemini');
-            return JSON.parse(rawText);
-        }
+            if (nameOverrides[w]) {
+                return nameOverrides[w];
+            }
 
-        async function fetchWithRetry(url, payload, maxRetries = 3, baseDelay = 1000) {
-            for (let attempt = 0; attempt < maxRetries; attempt++) {
-                try {
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    return await res.json();
-                } catch (err) {
-                    if (attempt === maxRetries - 1) throw err;
-                    await new Promise(r => setTimeout(r, baseDelay * Math.pow(2, attempt)));
+            const digraphs = {
+                'sy': 'ش', 'sh': 'ش', 'kh': 'خ', 'gh': 'غ',
+                'dz': 'ذ', 'dh': 'ض', 'th': 'ث', 'ts': 'ث',
+                'aa': 'آ', 'uu': 'وو', 'ii': 'يي'
+            };
+
+            const singles = {
+                'a': 'ا', 'b': 'ب', 'c': 'ك', 'd': 'د', 'e': 'ي',
+                'f': 'ف', 'g': 'ج', 'h': 'ه', 'i': 'ي', 'j': 'ج',
+                'k': 'ك', 'l': 'ل', 'm': 'م', 'n': 'ن', 'o': 'و',
+                'p': 'ب', 'q': 'ق', 'r': 'ر', 's': 'س', 't': 'ت',
+                'u': 'و', 'v': 'ف', 'w': 'و', 'x': 'كس', 'y': 'ي',
+                'z': 'ز'
+            };
+
+            let out = '';
+            let idx = 0;
+            while (idx < w.length) {
+                const two = w.slice(idx, idx + 2);
+                const one = w[idx];
+                if (digraphs[two]) {
+                    out += digraphs[two];
+                    idx += 2;
+                } else if (singles[one]) {
+                    out += singles[one];
+                    idx += 1;
+                } else {
+                    out += one;
+                    idx += 1;
                 }
             }
+            return addBasicHarakat(out);
         }
 
         // =========================================================================
-        // PENGUMPULAN DATA AKTIF UNTUK EKSPORT BERASINGAN & GABUNGAN 1 FAIL
+        // 2. SISTEM NOTIFIKASI TOAST
         // =========================================================================
-        function collectBatchTexts(target) {
-            const items = [];
-            for (let i = 1; i <= TOTAL_ROWS; i++) {
-                const jawiVal = document.getElementById(`jawi-${i}`).value.trim();
-                const arabicVal = document.getElementById(`arabic-${i}`).value.trim();
-
-                if (target === 'jawi' && jawiVal) {
-                    items.push({ index: i, text: jawiVal, type: 'jawi' });
-                } else if (target === 'arabic' && arabicVal) {
-                    items.push({ index: i, text: arabicVal, type: 'arabic' });
-                } else if (target === 'both') {
-                    if (jawiVal) items.push({ index: i, text: jawiVal, type: 'jawi' });
-                    if (arabicVal) items.push({ index: i, text: arabicVal, type: 'arabic' });
-                }
-            }
-            return items;
-        }
-
-        function triggerFileDownload(blobOrDataUrl, filename) {
-            const url = (blobOrDataUrl instanceof Blob)
-                ? URL.createObjectURL(blobOrDataUrl)
-                : blobOrDataUrl;
-
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-
-            setTimeout(() => {
-                document.body.removeChild(a);
-                if (blobOrDataUrl instanceof Blob) {
-                    URL.revokeObjectURL(url);
-                }
-            }, 1000);
-        }
-
-        // =========================================================================
-        // PEMBINA KANVAS TEKS BERKUALITI TINGGI (BERASINGAN & GABUNGAN)
-        // =========================================================================
-        async function buildRenderedCanvas(items, options = {}) {
+        function showToast(message, type = 'success') {
             try {
-                if (document.fonts && document.fonts.ready) {
-                    await document.fonts.ready;
-                }
-            } catch (e) {}
+                const container = document.getElementById('toast-container');
+                if (!container) return;
 
-            const fontSize = parseInt(document.getElementById('font-size-slider').value, 10);
-            const fontName = document.getElementById('font-family-select').value;
-            const textColor = options.forceColor || document.getElementById('text-color-picker').value;
-            const bgColor = document.getElementById('bg-color-picker').value;
-            const isTransparent = options.forceTransparent !== undefined
-                ? options.forceTransparent
-                : document.getElementById('transparent-bg-toggle').checked;
-
-            const layout = items.length > 1
-                ? document.getElementById('batch-layout-select').value
-                : 'vertical';
-
-            const scale = options.scale || 3;
-            const fontSpec = `${fontSize}px "${fontName}", "Amiri", "Traditional Arabic", serif`;
-
-            const measureCanvas = document.createElement('canvas');
-            const mCtx = measureCanvas.getContext('2d');
-            mCtx.font = fontSpec;
-
-            const measuredBlocks = items.map(item => {
-                const subLines = item.text.split('\n').filter(l => l.trim().length > 0);
-                let maxW = 0;
-                subLines.forEach(line => {
-                    const m = mCtx.measureText(line);
-                    const w = Math.max(m.width, (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || 0));
-                    if (w > maxW) maxW = w;
-                });
-                const lineH = fontSize * 2.15;
-                return {
-                    subLines,
-                    width: Math.max(120, Math.ceil(maxW + fontSize * 0.9)),
-                    height: Math.max(fontSize * 2.15, Math.ceil(subLines.length * lineH)),
-                    lineH
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-emerald-600 text-white',
+                    info: 'bg-slate-800 text-white dark:bg-slate-700',
+                    error: 'bg-rose-600 text-white'
                 };
-            });
 
-            const padOuter = Math.max(32, Math.round(fontSize * 0.55));
-            const gapX = Math.max(36, Math.round(fontSize * 0.7));
-            const gapY = Math.max(24, Math.round(fontSize * 0.45));
+                toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+                toast.textContent = message;
 
-            let totalW = 0;
-            let totalH = 0;
-            const placements = [];
+                container.appendChild(toast);
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
 
-            if (layout === 'grid2' && measuredBlocks.length > 1) {
-                const col0W = Math.max(...measuredBlocks.filter((_, idx) => idx % 2 === 0).map(b => b.width));
-                const col1W = Math.max(...measuredBlocks.filter((_, idx) => idx % 2 === 1).map(b => b.width));
-                totalW = padOuter * 2 + col0W + gapX + col1W;
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            } catch (err) {
+                console.error('Toast error:', err);
+            }
+        }
 
-                let curY = padOuter;
-                for (let idx = 0; idx < measuredBlocks.length; idx += 2) {
-                    const bRight = measuredBlocks[idx];
-                    const bLeft = measuredBlocks[idx + 1];
-                    const rowH = Math.max(bRight.height, bLeft ? bLeft.height : 0);
+        // =========================================================================
+        // 3. PENUKAR RUMI -> JAWI & BAHASA ARAB (TERUS GUNA INTERNET - MYMEMORY)
+        // =========================================================================
+        function transliterateWordToJawi(rawWord) {
+            const cleaned = rawWord.toLowerCase().trim();
+            if (!cleaned) return '';
 
-                    placements.push({
-                        block: bRight,
-                        centerX: padOuter + col1W + gapX + col0W / 2,
-                        topY: curY + (rowH - bRight.height) / 2
-                    });
+            if (PHRASE_MAP[cleaned]) {
+                return PHRASE_MAP[cleaned].jawi;
+            }
 
-                    if (bLeft) {
-                        placements.push({
-                            block: bLeft,
-                            centerX: padOuter + col1W / 2,
-                            topY: curY + (rowH - bLeft.height) / 2
+            let word = cleaned;
+            let result = '';
+            let i = 0;
+
+            if (/^[aiueo]/.test(word)) {
+                if (word.startsWith('au')) {
+                    result += 'او';
+                    i = 2;
+                } else if (word.startsWith('ai')) {
+                    result += 'اي';
+                    i = 2;
+                } else if (word.startsWith('u')) {
+                    result += 'او';
+                    i = 1;
+                } else if (word.startsWith('i')) {
+                    result += 'اي';
+                    i = 1;
+                } else {
+                    result += 'ا';
+                    i = 1;
+                }
+            }
+
+            const digraphMap = {
+                'ny': 'ڽ', 'ng': 'ڠ', 'sy': 'ش', 'kh': 'خ',
+                'gh': 'غ', 'dz': 'ذ', 'th': 'ث', 'au': 'او', 'ai': 'اي'
+            };
+
+            const singleMap = {
+                'a': 'ا', 'b': 'ب', 'c': 'چ', 'd': 'د', 'e': 'ي',
+                'f': 'ف', 'g': 'ݢ', 'h': 'ه', 'i': 'ي', 'j': 'ج',
+                'k': 'ک', 'l': 'ل', 'm': 'م', 'n': 'ن', 'o': 'و',
+                'p': 'ڤ', 'q': 'ق', 'r': 'ر', 's': 'س', 't': 'ت',
+                'u': 'و', 'v': 'ۏ', 'w': 'و', 'x': 'کس', 'y': 'ي',
+                'z': 'ز'
+            };
+
+            while (i < word.length) {
+                const twoChars = word.slice(i, i + 2);
+                const oneChar = word[i];
+
+                if (i === word.length - 1 && oneChar === 'k') {
+                    result += 'ء';
+                    i += 1;
+                    continue;
+                }
+
+                if (i === word.length - 1 && oneChar === 'a') {
+                    result += 'ا';
+                    i += 1;
+                    continue;
+                }
+
+                if (digraphMap[twoChars]) {
+                    result += digraphMap[twoChars];
+                    i += 2;
+                } else if (singleMap[oneChar]) {
+                    result += singleMap[oneChar];
+                    i += 1;
+                } else {
+                    result += oneChar;
+                    i += 1;
+                }
+            }
+
+            return result;
+        }
+
+        function convertRumiText(rumiText) {
+            const trimmed = rumiText.trim();
+            if (!trimmed) {
+                return { jawi: '', arab: '' };
+            }
+
+            const normalized = trimmed.toLowerCase().replace(/\s+/g, ' ');
+            if (PHRASE_MAP[normalized]) {
+                return {
+                    jawi: PHRASE_MAP[normalized].jawi,
+                    arab: PHRASE_MAP[normalized].arab
+                };
+            }
+
+            const tokens = trimmed.split(/(\s+)/);
+            const jawiParts = [];
+            const arabParts = [];
+
+            let i = 0;
+            while (i < tokens.length) {
+                const token = tokens[i];
+                if (/^\s+$/.test(token)) {
+                    jawiParts.push(token);
+                    arabParts.push(token);
+                    i += 1;
+                    continue;
+                }
+
+                const cleanKey = token.toLowerCase().replace(/[.,!?؛،]+$/g, '');
+                const nextWordToken = tokens[i + 2];
+                const nextCleanKey = nextWordToken ? nextWordToken.toLowerCase().replace(/[.,!?؛،]+$/g, '') : '';
+                const twoWordPhrase = nextCleanKey ? `${cleanKey} ${nextCleanKey}` : '';
+
+                if (twoWordPhrase && PHRASE_MAP[twoWordPhrase]) {
+                    jawiParts.push(PHRASE_MAP[twoWordPhrase].jawi);
+                    arabParts.push(PHRASE_MAP[twoWordPhrase].arab);
+                    i += 3;
+                    continue;
+                }
+
+                if (PHRASE_MAP[cleanKey]) {
+                    jawiParts.push(PHRASE_MAP[cleanKey].jawi);
+                    arabParts.push(PHRASE_MAP[cleanKey].arab);
+                } else {
+                    const jawiWord = transliterateWordToJawi(cleanKey);
+                    jawiParts.push(jawiWord);
+                    arabParts.push(transliterateNameToArabic(cleanKey));
+                }
+                i += 1;
+            }
+
+            return {
+                jawi: jawiParts.join(''),
+                arab: addBasicHarakat(arabParts.join(''))
+            };
+        }
+
+        /**
+         * Terjemahan Bahasa Melayu ke Bahasa Arab secara langsung melalui internet
+         * menggunakan MyMemory Translation API (fetch + langpair=ms|ar), diikuti baris/harakat automatik.
+         */
+        async function translateArabicViaInternet(rumiText, currentJawi, currentArab) {
+            const queryText = rumiText.trim();
+            if (!queryText) {
+                return { jawi: currentJawi, arab: currentArab, fromInternet: false };
+            }
+
+            const norm = queryText.toLowerCase().replace(/\s+/g, ' ');
+            if (PHRASE_MAP[norm]) {
+                return {
+                    jawi: PHRASE_MAP[norm].jawi,
+                    arab: PHRASE_MAP[norm].arab,
+                    fromInternet: true
+                };
+            }
+
+            const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(queryText)}&langpair=ms%7Car`;
+
+            let delay = 700;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(endpoint);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const payload = await response.json();
+                    const translated = payload?.responseData?.translatedText;
+
+                    if (
+                        translated &&
+                        typeof translated === 'string' &&
+                        !translated.toUpperCase().includes('MYMEMORY WARNING')
+                    ) {
+                        const arabWithHarakat = addBasicHarakat(translated.trim());
+                        return {
+                            jawi: currentJawi,
+                            arab: arabWithHarakat,
+                            fromInternet: true
+                        };
+                    }
+                } catch (err) {
+                    if (attempt < 2) {
+                        await new Promise((resolve) => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+            }
+
+            return {
+                jawi: currentJawi,
+                arab: addBasicHarakat(currentArab),
+                fromInternet: false
+            };
+        }
+
+        function updateCharCounts() {
+            const jawiVal = document.getElementById('jawi-output').value || '';
+            const arabVal = document.getElementById('arab-output').value || '';
+            document.getElementById('jawi-char-count').textContent = `${jawiVal.length} aksara`;
+            document.getElementById('arab-char-count').textContent = `${arabVal.length} aksara`;
+        }
+
+        // =========================================================================
+        // 4. PEMUATAN FON OPENTYPE.JS & PENJANAAN VEKTOR SVG
+        // =========================================================================
+        function updateFontBadge(text, status = 'loading') {
+            const badge = document.getElementById('font-status-badge');
+            if (!badge) return;
+
+            if (status === 'ready') {
+                badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
+            } else if (status === 'error') {
+                badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>${text}`;
+            } else {
+                badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>${text}`;
+            }
+        }
+
+        async function loadOpenTypeFont(fontFamily, isBold) {
+            const key = `${fontFamily}-${isBold ? 'Bold' : 'Regular'}`;
+            if (state.loadedFonts[key]) {
+                return state.loadedFonts[key];
+            }
+
+            const url = FONT_URLS[key] || FONT_URLS[`${fontFamily}-Regular`] || FONT_URLS['Amiri-Regular'];
+            updateFontBadge(`Memuatkan ${fontFamily}...`, 'loading');
+
+            try {
+                if (!window.opentype || typeof window.opentype.parse !== 'function') {
+                    throw new Error('OpenType.js tidak tersedia.');
+                }
+
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} ketika memuatkan fail fon`);
+                }
+
+                const arrayBuffer = await response.arrayBuffer();
+                const loadedFont = window.opentype.parse(arrayBuffer);
+
+                if (!loadedFont) {
+                    throw new Error('Gagal menghurai buffer fon');
+                }
+
+                state.loadedFonts[key] = loadedFont;
+                updateFontBadge(`Vektor Sedia (${fontFamily})`, 'ready');
+                return loadedFont;
+            } catch (err) {
+                console.warn(`Gagal memuatkan fon ${key}:`, err);
+                if (key !== 'Amiri-Regular' && state.loadedFonts['Amiri-Regular']) {
+                    updateFontBadge('Menggunakan Fon Sandaran Amiri', 'ready');
+                    return state.loadedFonts['Amiri-Regular'];
+                }
+                updateFontBadge('Mod Sandaran Canvas/SVG', 'error');
+                return null;
+            }
+        }
+
+        function shapeArabicContextual(text) {
+            if (!text) return '';
+
+            const FORMS = {
+                '\u0627': ['\uFE8D', '\uFE8E', null, null, false],
+                '\u0623': ['\uFE83', '\uFE84', null, null, false],
+                '\u0625': ['\uFE87', '\uFE88', null, null, false],
+                '\u0622': ['\uFE81', '\uFE82', null, null, false],
+                '\u0624': ['\uFE85', '\uFE86', null, null, false],
+                '\u0626': ['\uFE89', '\uFE8A', '\uFE8B', '\uFE8C', true],
+                '\u0621': ['\uFE80', null, null, null, false],
+                '\u0628': ['\uFE8F', '\uFE90', '\uFE91', '\uFE92', true],
+                '\u067E': ['\uFB56', '\uFB57', '\uFB58', '\uFB59', true],
+                '\u062A': ['\uFE95', '\uFE96', '\uFE97', '\uFE98', true],
+                '\u062B': ['\uFE99', '\uFE9A', '\uFE9B', '\uFE9C', true],
+                '\u062C': ['\uFE9D', '\uFE9E', '\uFE9F', '\uFEA0', true],
+                '\u0686': ['\uFB7A', '\uFB7B', '\uFB7C', '\uFB7D', true],
+                '\u062D': ['\uFEA1', '\uFEA2', '\uFEA3', '\uFEA4', true],
+                '\u062E': ['\uFEA5', '\uFEA6', '\uFEA7', '\uFEA8', true],
+                '\u062F': ['\uFEA9', '\uFEAA', null, null, false],
+                '\u0630': ['\uFEAB', '\uFEAC', null, null, false],
+                '\u0631': ['\uFEAD', '\uFEAE', null, null, false],
+                '\u0632': ['\uFEAF', '\uFEB0', null, null, false],
+                '\u0633': ['\uFEB1', '\uFEB2', '\uFEB3', '\uFEB4', true],
+                '\u0634': ['\uFEB5', '\uFEB6', '\uFEB7', '\uFEB8', true],
+                '\u0635': ['\uFEB9', '\uFEBA', '\uFEBB', '\uFEBC', true],
+                '\u0636': ['\uFEBD', '\uFEBE', '\uFEBF', '\uFEC0', true],
+                '\u0637': ['\uFEC1', '\uFEC2', '\uFEC3', '\uFEC4', true],
+                '\u0638': ['\uFEC5', '\uFEC6', '\uFEC7', '\uFEC8', true],
+                '\u0639': ['\uFEC9', '\uFECA', '\uFECB', '\uFECC', true],
+                '\u063A': ['\uFECD', '\uFECE', '\uFECF', '\uFED0', true],
+                '\u06A0': ['\uFBD3', '\uFBD4', '\uFBD5', '\uFBD6', true],
+                '\u0641': ['\uFED1', '\uFED2', '\uFED3', '\uFED4', true],
+                '\u0642': ['\uFED5', '\uFED6', '\uFED7', '\uFED8', true],
+                '\u06A4': ['\uFB6A', '\uFB6B', '\uFB6C', '\uFB6D', true],
+                '\u0643': ['\uFED9', '\uFEDA', '\uFEDB', '\uFEDC', true],
+                '\u0640': ['\u0640', '\u0640', '\u0640', '\u0640', true],
+                '\u06A9': ['\uFB8E', '\uFB8F', '\uFB90', '\uFB91', true],
+                '\u06AF': ['\uFB92', '\uFB93', '\uFB94', '\uFB95', true],
+                '\u0644': ['\uFEDD', '\uFEDE', '\uFEDF', '\uFEE0', true],
+                '\u0645': ['\uFEE1', '\uFEE2', '\uFEE3', '\uFEE4', true],
+                '\u0646': ['\uFEE5', '\uFEE6', '\uFEE7', '\uFEE8', true],
+                '\u0648': ['\uFEED', '\uFEEE', null, null, false],
+                '\u06C1': ['\uFBA6', '\uFBA7', '\uFBA8', '\uFBA9', true],
+                '\u0647': ['\uFEE9', '\uFEEA', '\uFEEB', '\uFEEC', true],
+                '\u0649': ['\uFEEF', '\uFEF0', null, null, false],
+                '\u064A': ['\uFEF1', '\uFEF2', '\uFEF3', '\uFEF4', true],
+                '\u0629': ['\uFE93', '\uFE94', null, null, false],
+                '\u06BD': ['\uFBA4', '\uFBA5', '\uFBA2', '\uFBA3', true]
+            };
+
+            const chars = Array.from(text);
+            const shaped = [];
+
+            for (let i = 0; i < chars.length; i++) {
+                const ch = chars[i];
+                const info = FORMS[ch];
+                if (!info) {
+                    shaped.push(ch);
+                    continue;
+                }
+
+                const prevCh = i > 0 ? chars[i - 1] : null;
+                const nextCh = i < chars.length - 1 ? chars[i + 1] : null;
+
+                const prevInfo = prevCh && FORMS[prevCh] ? FORMS[prevCh] : null;
+                const nextInfo = nextCh && FORMS[nextCh] ? FORMS[nextCh] : null;
+
+                const canConnectPrev = Boolean(prevInfo && prevInfo[4]);
+                const canConnectNext = Boolean(info[4] && nextInfo && FORMS[nextCh]);
+
+                let chosen = info[0];
+                if (canConnectPrev && canConnectNext && info[3]) {
+                    chosen = info[3];
+                } else if (canConnectPrev && info[1]) {
+                    chosen = info[1];
+                } else if (canConnectNext && info[2]) {
+                    chosen = info[2];
+                } else {
+                    chosen = info[0];
+                }
+
+                shaped.push(chosen);
+            }
+
+            return shaped.join('');
+        }
+
+        async function buildVectorData(rawText) {
+            const text = (rawText || '').trim() || 'سلامت داتڠ';
+            const font = await loadOpenTypeFont(state.fontFamily, state.isBold);
+            const fontSize = 140;
+
+            if (font) {
+                try {
+                    const shapedText = shapeArabicContextual(text);
+                    const visualGlyphs = Array.from(shapedText).reverse().join('');
+
+                    let path;
+                    try {
+                        path = font.getPath(visualGlyphs, 0, fontSize, fontSize, {
+                            kerning: false,
+                            features: {}
                         });
+                    } catch (gsubErr) {
+                        let curX = 0;
+                        const combined = new window.opentype.Path();
+                        for (const ch of Array.from(visualGlyphs)) {
+                            const glyph = font.charToGlyph(ch);
+                            const gPath = glyph.getPath(curX, fontSize, fontSize);
+                            combined.commands.push(...gPath.commands);
+                            const advance = (glyph.advanceWidth || 600) * (fontSize / (font.unitsPerEm || 1000));
+                            curX += advance;
+                        }
+                        path = combined;
                     }
 
-                    curY += rowH + (idx + 2 < measuredBlocks.length ? gapY : 0);
-                }
-                totalH = curY + padOuter;
-            } else {
-                const maxBlockW = Math.max(...measuredBlocks.map(b => b.width));
-                totalW = padOuter * 2 + maxBlockW;
+                    const closedCommands = path.commands.map(cmd => cmd.type === 'Z' ? { type: 'Z' } : cmd);
+                    const bbox = path.getBoundingBox();
+                    const minX = Number.isFinite(bbox.x1) ? bbox.x1 : 0;
+                    const minY = Number.isFinite(bbox.y1) ? bbox.y1 : 0;
+                    const maxX = Number.isFinite(bbox.x2) ? bbox.x2 : 400;
+                    const maxY = Number.isFinite(bbox.y2) ? bbox.y2 : 160;
 
-                let curY = padOuter;
-                measuredBlocks.forEach((b, idx) => {
-                    placements.push({
-                        block: b,
-                        centerX: totalW / 2,
-                        topY: curY
-                    });
-                    curY += b.height + (idx + 1 < measuredBlocks.length ? gapY : 0);
-                });
-                totalH = curY + padOuter;
-            }
+                    const rawPathData = closedCommands.map(cmd => {
+                        if (cmd.type === 'M') return `M ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
+                        if (cmd.type === 'L') return `L ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
+                        if (cmd.type === 'Q') return `Q ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
+                        if (cmd.type === 'C') return `C ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x2.toFixed(2)} ${cmd.y2.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
+                        if (cmd.type === 'Z') return 'Z';
+                        return '';
+                    }).filter(Boolean).join(' ').trim();
 
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.ceil(totalW * scale);
-            canvas.height = Math.ceil(totalH * scale);
+                    const hasCurvesOrLines = /[LQCM]\s*-?\d+/i.test(rawPathData);
+                    if (maxX > minX + 5 && maxY > minY + 5 && hasCurvesOrLines) {
+                        const strokePad = Math.max(12, state.extraStroke * 4);
+                        const vbX = minX - strokePad;
+                        const vbY = minY - strokePad;
+                        const vbWidth = Math.max(80, (maxX - minX) + strokePad * 2);
+                        const vbHeight = Math.max(60, (maxY - minY) + strokePad * 2);
+                        const pathData = rawPathData.endsWith('Z') ? rawPathData : `${rawPathData} Z`;
 
-            const ctx = canvas.getContext('2d');
-            ctx.scale(scale, scale);
-
-            if (!isTransparent) {
-                ctx.fillStyle = bgColor;
-                ctx.fillRect(0, 0, totalW, totalH);
-            } else {
-                ctx.clearRect(0, 0, totalW, totalH);
-            }
-
-            ctx.direction = 'rtl';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = textColor;
-            ctx.font = fontSpec;
-
-            placements.forEach(p => {
-                p.block.subLines.forEach((line, lIdx) => {
-                    const y = p.topY + (lIdx + 0.5) * p.block.lineH;
-                    ctx.fillText(line, p.centerX, y);
-                });
-            });
-
-            return { canvas, width: totalW, height: totalH, isTransparent, bgColor, textColor };
-        }
-
-        // =========================================================================
-        // EKSPORT PNG (BERASINGAN & GABUNGAN 1 FAIL)
-        // =========================================================================
-        async function exportSinglePNG(rowIndex, target) {
-            const val = document.getElementById(`${target}-${rowIndex}`).value.trim();
-            if (!val) {
-                showToast(`Tiada tulisan ${target === 'jawi' ? 'Jawi' : 'Arab'} pada Baris #${rowIndex}.`, 'warning');
-                return;
-            }
-            const { canvas } = await buildRenderedCanvas([{ index: rowIndex, text: val, type: target }]);
-            const fontSize = document.getElementById('font-size-slider').value;
-            canvas.toBlob(blob => {
-                triggerFileDownload(blob, `${target}-baris-${rowIndex}-${fontSize}px.png`);
-                showToast(`PNG Baris #${rowIndex} (${target.toUpperCase()}) dimuat turun!`, 'success');
-            }, 'image/png');
-        }
-
-        async function exportBatchPNG(target) {
-            const items = collectBatchTexts(target);
-            if (items.length === 0) {
-                showToast('Tiada tulisan aktif untuk digabungkan ke dalam PNG.', 'warning');
-                return;
-            }
-            const { canvas } = await buildRenderedCanvas(items);
-            const fontSize = document.getElementById('font-size-slider').value;
-            canvas.toBlob(blob => {
-                triggerFileDownload(blob, `semua-${target}-1fail-${fontSize}px.png`);
-                showToast(`1 Fail PNG gabungan (${items.length} tulisan) dimuat turun!`, 'success');
-            }, 'image/png');
-        }
-
-        // =========================================================================
-        // EKSPORT SVG VEKTOR SEBENAR (<path> OPENTYPE.JS)
-        // =========================================================================
-        function buildOpenTypeSVG(items) {
-            const fontSize = parseInt(document.getElementById('font-size-slider').value, 10);
-            const textColor = document.getElementById('text-color-picker').value;
-            const bgColor = document.getElementById('bg-color-picker').value;
-            const isTransparent = document.getElementById('transparent-bg-toggle').checked;
-            const layout = items.length > 1 ? document.getElementById('batch-layout-select').value : 'vertical';
-
-            if (!activeVectorFont) {
-                const lineHeight = fontSize * 2.1;
-                const width = Math.max(360, Math.max(...items.map(it => it.text.length)) * fontSize * 0.65);
-                const height = Math.max(120, items.length * lineHeight + fontSize);
-                const bgElem = isTransparent ? '' : `  <rect width="100%" height="100%" fill="${bgColor}" />\n`;
-                const tspans = items.map((it, idx) =>
-                    `<tspan x="50%" dy="${idx === 0 ? 0 : lineHeight}">${it.text.replace(/[<>&'"]/g, '')}</tspan>`
-                ).join('');
-                return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
-${bgElem}  <text x="50%" y="${fontSize * 1.3}" text-anchor="middle" direction="rtl" font-family="Amiri, serif" font-size="${fontSize}" fill="${textColor}">${tspans}</text>
-</svg>`;
-            }
-
-            const lineHeight = fontSize * 2.15;
-            const gapX = fontSize * 0.9;
-            const gapY = fontSize * 0.6;
-            const padding = Math.max(24, fontSize * 0.45);
-
-            // Bina laluan OpenType bagi setiap item
-            const itemPaths = items.map(it => {
-                const subLines = it.text.split('\n').filter(l => l.trim().length > 0);
-                const otPaths = [];
-                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-                subLines.forEach((line, lIdx) => {
-                    const p = activeVectorFont.getPath(line, 0, lIdx * lineHeight, fontSize);
-                    const b = p.getBoundingBox();
-                    if (isFinite(b.x1) && b.x1 < minX) minX = b.x1;
-                    if (isFinite(b.y1) && b.y1 < minY) minY = b.y1;
-                    if (isFinite(b.x2) && b.x2 > maxX) maxX = b.x2;
-                    if (isFinite(b.y2) && b.y2 > maxY) maxY = b.y2;
-                    otPaths.push(p);
-                });
-
-                if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 100; maxY = fontSize; }
-                return {
-                    otPaths,
-                    minX, minY, maxX, maxY,
-                    width: maxX - minX,
-                    height: maxY - minY
-                };
-            });
-
-            let pathsMarkup = '';
-            let globalMinX = Infinity, globalMinY = Infinity, globalMaxX = -Infinity, globalMaxY = -Infinity;
-
-            if (layout === 'grid2' && itemPaths.length > 1) {
-                const col0W = Math.max(...itemPaths.filter((_, idx) => idx % 2 === 0).map(p => p.width));
-                const col1W = Math.max(...itemPaths.filter((_, idx) => idx % 2 === 1).map(p => p.width));
-                let curY = 0;
-
-                for (let idx = 0; idx < itemPaths.length; idx += 2) {
-                    const pRight = itemPaths[idx];
-                    const pLeft = itemPaths[idx + 1];
-                    const rowH = Math.max(pRight.height, pLeft ? pLeft.height : 0);
-
-                    // Lajur Kanan (RTL)
-                    const rightCenterX = col1W + gapX + col0W / 2;
-                    const rightShiftX = rightCenterX - (pRight.minX + pRight.width / 2);
-                    const rightShiftY = curY - pRight.minY + (rowH - pRight.height) / 2;
-
-                    pRight.otPaths.forEach(op => {
-                        const d = op.toPathData(3);
-                        if (d) pathsMarkup += `    <path d="${d}" transform="translate(${rightShiftX.toFixed(2)}, ${rightShiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                    });
-
-                    globalMinX = Math.min(globalMinX, rightCenterX - pRight.width / 2);
-                    globalMaxX = Math.max(globalMaxX, rightCenterX + pRight.width / 2);
-                    globalMinY = Math.min(globalMinY, curY);
-                    globalMaxY = Math.max(globalMaxY, curY + rowH);
-
-                    if (pLeft) {
-                        const leftCenterX = col1W / 2;
-                        const leftShiftX = leftCenterX - (pLeft.minX + pLeft.width / 2);
-                        const leftShiftY = curY - pLeft.minY + (rowH - pLeft.height) / 2;
-
-                        pLeft.otPaths.forEach(op => {
-                            const d = op.toPathData(3);
-                            if (d) pathsMarkup += `    <path d="${d}" transform="translate(${leftShiftX.toFixed(2)}, ${leftShiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                        });
-
-                        globalMinX = Math.min(globalMinX, leftCenterX - pLeft.width / 2);
-                        globalMaxX = Math.max(globalMaxX, leftCenterX + pLeft.width / 2);
+                        return {
+                            pathData,
+                            viewBox: { x: vbX, y: vbY, width: vbWidth, height: vbHeight },
+                            text
+                        };
                     }
-
-                    curY += rowH + (idx + 2 < itemPaths.length ? gapY : 0);
+                } catch (err) {
+                    console.warn('OpenType path generation fallback triggered:', err);
                 }
-            } else {
-                let curY = 0;
-                itemPaths.forEach((p, idx) => {
-                    const shiftX = -(p.minX + p.width / 2);
-                    const shiftY = curY - p.minY;
-
-                    p.otPaths.forEach(op => {
-                        const d = op.toPathData(3);
-                        if (d) pathsMarkup += `    <path d="${d}" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})" fill="${textColor}" />\n`;
-                    });
-
-                    globalMinX = Math.min(globalMinX, -p.width / 2);
-                    globalMaxX = Math.max(globalMaxX, p.width / 2);
-                    globalMinY = Math.min(globalMinY, curY);
-                    globalMaxY = Math.max(globalMaxY, curY + p.height);
-
-                    curY += p.height + (idx + 1 < itemPaths.length ? gapY : 0);
-                });
             }
 
-            const vbX = Math.floor(globalMinX - padding);
-            const vbY = Math.floor(globalMinY - padding);
-            const vbW = Math.max(60, Math.ceil((globalMaxX - globalMinX) + padding * 2));
-            const vbH = Math.max(60, Math.ceil((globalMaxY - globalMinY) + padding * 2));
-
-            const bgElement = isTransparent
-                ? ''
-                : `  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bgColor}" />\n`;
-
-            return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}">
-${bgElement}  <g id="tulisan-vektor">
-${pathsMarkup}  </g>
-</svg>`;
-        }
-
-        function exportSingleSVG(rowIndex, target) {
-            const val = document.getElementById(`${target}-${rowIndex}`).value.trim();
-            if (!val) {
-                showToast(`Tiada tulisan ${target === 'jawi' ? 'Jawi' : 'Arab'} pada Baris #${rowIndex}.`, 'warning');
-                return;
-            }
-            const svgString = buildOpenTypeSVG([{ index: rowIndex, text: val, type: target }]);
-            const fontSize = document.getElementById('font-size-slider').value;
-            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            triggerFileDownload(blob, `${target}-baris-${rowIndex}-${fontSize}px.svg`);
-            showToast(`SVG Vektor Baris #${rowIndex} (${target.toUpperCase()}) dimuat turun!`, 'success');
-        }
-
-        function exportBatchSVG(target) {
-            const items = collectBatchTexts(target);
-            if (items.length === 0) {
-                showToast('Tiada tulisan aktif untuk digabungkan ke dalam SVG.', 'warning');
-                return;
-            }
-            const svgString = buildOpenTypeSVG(items);
-            const fontSize = document.getElementById('font-size-slider').value;
-            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            triggerFileDownload(blob, `semua-${target}-1fail-${fontSize}px.svg`);
-            showToast(`1 Fail SVG Vektor gabungan (${items.length} tulisan) dimuat turun!`, 'success');
+            const estWidth = Math.max(240, Array.from(text).length * 42);
+            const fallbackPath = `M 20 35 L ${estWidth - 20} 35 L ${estWidth - 20} 125 L 20 125 Z`;
+            return {
+                pathData: fallbackPath,
+                viewBox: { x: 0, y: 0, width: estWidth, height: 160 },
+                text
+            };
         }
 
         // =========================================================================
-        // PRATONTON & EKSPORT 3D STL INTERAKTIF (OPENTYPE.JS + THREE.JS)
+        // 5. PAPARAN 2D (SVG & PNG)
         // =========================================================================
-        function openSTLModal(config) {
-            if (!activeVectorFont) {
-                showToast('Enjin fon vektor sedang dimuatkan. Sila tunggu sebentar dan cuba lagi.', 'warning');
-                return;
-            }
+        async function render2DPreview() {
+            try {
+                const sourceEl = document.getElementById(state.activeTarget === 'jawi' ? 'jawi-output' : 'arab-output');
+                const text = (sourceEl && sourceEl.value.trim()) ? sourceEl.value.trim() : 'سلامت داتڠ';
 
-            let items = [];
-            if (config.mode === 'single') {
-                const val = document.getElementById(`${config.target}-${config.rowIndex}`).value.trim();
-                if (!val) {
-                    showToast(`Tiada tulisan pada Baris #${config.rowIndex} untuk dijana ke 3D STL.`, 'warning');
-                    return;
+                const vecData = await buildVectorData(text);
+                state.currentSvgPathData = vecData.pathData;
+                state.currentSvgViewBox = vecData.viewBox;
+
+                const strokeAttr = state.extraStroke > 0
+                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"`
+                    : '';
+
+                const safeFontCss = `'${state.fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
+                const fontWeightCss = state.isBold ? '700' : '400';
+
+                const visualSvgMarkup = `
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" class="max-w-full max-h-[220px] w-auto h-auto select-none">
+                        ${state.hasBackground ? `<rect x="0" y="0" width="800" height="220" fill="${state.bgColor}" />` : ''}
+                        <text x="400" y="135" text-anchor="middle" direction="rtl" font-family="${safeFontCss}" font-size="92" font-weight="${fontWeightCss}" fill="${state.textColor}" ${strokeAttr}>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>
+                    </svg>
+                `;
+
+                state.currentSvgMarkup = visualSvgMarkup.trim();
+
+                const container = document.getElementById('svg-preview-container');
+                if (container) {
+                    container.innerHTML = state.currentSvgMarkup;
                 }
-                items = [{ index: config.rowIndex, text: val, type: config.target }];
-                document.getElementById('stl-modal-title').textContent =
-                    `Pratonton 3D STL: Baris #${config.rowIndex} (${config.target === 'jawi' ? 'Jawi' : 'Arab'})`;
-                document.getElementById('stl-modal-subtitle').textContent =
-                    'Model 3D berasingan sedia untuk cetakan 3D';
-            } else {
-                items = collectBatchTexts(config.target);
-                if (items.length === 0) {
-                    showToast('Tiada tulisan aktif untuk digabungkan ke dalam 1 fail STL.', 'warning');
-                    return;
-                }
-                document.getElementById('stl-modal-title').textContent =
-                    `Pratonton 3D STL Gabungan: Semua ${config.target === 'both' ? 'Jawi & Arab' : (config.target === 'jawi' ? 'Jawi' : 'Arab')} (1 Fail)`;
-                document.getElementById('stl-modal-subtitle').textContent =
-                    `${items.length} tulisan digabungkan dalam satu fail STL tunggal`;
-            }
-
-            currentSTLConfig = { ...config, items };
-
-            const isTransparent = document.getElementById('transparent-bg-toggle').checked;
-            document.getElementById('stl-baseplate-check').checked = !isTransparent;
-            updateSTLBaseplateHint();
-
-            document.getElementById('stl-modal').classList.remove('hidden');
-            initThreeJSViewer();
-
-            setTimeout(() => {
-                rebuild3DPreview();
-            }, 80);
-        }
-
-        function closeSTLModal() {
-            document.getElementById('stl-modal').classList.add('hidden');
-        }
-
-        function onSTLBaseplateToggle() {
-            updateSTLBaseplateHint();
-            rebuild3DPreview();
-        }
-
-        function updateSTLBaseplateHint() {
-            const hasPlate = document.getElementById('stl-baseplate-check').checked;
-            const hint = document.getElementById('stl-baseplate-hint');
-            if (hasPlate) {
-                hint.innerHTML = 'Mod semasa: <strong>Dengan Tapak 2mm</strong> (memegang titik huruf & baris).';
-            } else {
-                hint.innerHTML = 'Mod semasa: <strong>Tiada Latar Belakang</strong> (huruf & tanda baris 3D sahaja).';
+            } catch (err) {
+                console.error('Error rendering 2D preview:', err);
             }
         }
 
-        function toggleAutoRotate() {
-            if (!threeControls) return;
-            threeControls.autoRotate = !threeControls.autoRotate;
-            document.getElementById('auto-rotate-label').textContent =
-                threeControls.autoRotate ? 'Putaran Auto: Hidup' : 'Putaran Auto: Mati';
-        }
+        // =========================================================================
+        // 6. PAPARAN 3D INTERAKTIF (THREE.JS) & EKSPORT STL
+        // =========================================================================
+        let scene3D, camera3D, renderer3D, controls3D, modelGroup3D;
 
-        function initThreeJSViewer() {
-            const container = document.getElementById('stl-3d-container');
-            if (threeRenderer) {
-                threeRenderer.setSize(container.clientWidth, container.clientHeight);
-                threeCamera.aspect = container.clientWidth / container.clientHeight;
-                threeCamera.updateProjectionMatrix();
-                return;
+        function init3DScene() {
+            const container = document.getElementById('canvas-3d-container');
+            if (!container || !window.THREE) return;
+
+            const width = container.clientWidth || 500;
+            const height = container.clientHeight || 280;
+
+            scene3D = new THREE.Scene();
+            scene3D.background = new THREE.Color(0x0f172a);
+
+            camera3D = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
+            camera3D.position.set(0, 0, 140);
+
+            renderer3D = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer3D.setSize(width, height);
+            renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            container.appendChild(renderer3D.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+            scene3D.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight1.position.set(60, 90, 120);
+            scene3D.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x5eead4, 0.45);
+            dirLight2.position.set(-70, -40, 80);
+            scene3D.add(dirLight2);
+
+            const gridHelper = new THREE.GridHelper(180, 18, 0x334155, 0x1e293b);
+            gridHelper.rotation.x = Math.PI / 2;
+            gridHelper.position.z = -10;
+            scene3D.add(gridHelper);
+
+            modelGroup3D = new THREE.Group();
+            scene3D.add(modelGroup3D);
+
+            if (window.THREE.OrbitControls) {
+                controls3D = new THREE.OrbitControls(camera3D, renderer3D.domElement);
+                controls3D.enableDamping = true;
+                controls3D.dampingFactor = 0.08;
             }
 
-            threeScene = new THREE.Scene();
-            threeScene.background = new THREE.Color(0x1e293b);
-
-            threeCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 4000);
-            threeCamera.position.set(0, -70, 130);
-
-            threeRenderer = new THREE.WebGLRenderer({ antialias: true });
-            threeRenderer.setSize(container.clientWidth, container.clientHeight);
-            threeRenderer.setPixelRatio(window.devicePixelRatio);
-            container.appendChild(threeRenderer.domElement);
-
-            const ambient = new THREE.AmbientLight(0xffffff, 0.75);
-            threeScene.add(ambient);
-
-            const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
-            keyLight.position.set(80, -100, 150);
-            threeScene.add(keyLight);
-
-            const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
-            fillLight.position.set(-80, 90, 90);
-            threeScene.add(fillLight);
-
-            const grid = new THREE.GridHelper(320, 32, 0x475569, 0x334155);
-            grid.rotation.x = Math.PI / 2;
-            threeScene.add(grid);
-
-            threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
-            threeControls.enableDamping = true;
-            threeControls.autoRotate = true;
-            threeControls.autoRotateSpeed = 1.4;
+            window.addEventListener('resize', () => {
+                if (!container || !renderer3D || !camera3D) return;
+                const w = container.clientWidth || 500;
+                const h = container.clientHeight || 280;
+                camera3D.aspect = w / h;
+                camera3D.updateProjectionMatrix();
+                renderer3D.setSize(w, h);
+            });
 
             function animate() {
                 requestAnimationFrame(animate);
-                if (threeControls) threeControls.update();
-                if (threeRenderer && threeScene && threeCamera) {
-                    threeRenderer.render(threeScene, threeCamera);
-                }
+                if (controls3D) controls3D.update();
+                renderer3D.render(scene3D, camera3D);
             }
             animate();
         }
 
-        function opentypeToThreeShapes(otPath, offsetX = 0, offsetY = 0) {
-            const shapePath = new THREE.ShapePath();
-            otPath.commands.forEach(cmd => {
-                if (cmd.type === 'M') {
-                    shapePath.moveTo(cmd.x + offsetX, -(cmd.y + offsetY));
-                } else if (cmd.type === 'L') {
-                    shapePath.lineTo(cmd.x + offsetX, -(cmd.y + offsetY));
-                } else if (cmd.type === 'Q') {
-                    shapePath.quadraticCurveTo(cmd.x1 + offsetX, -(cmd.y1 + offsetY), cmd.x + offsetX, -(cmd.y + offsetY));
-                } else if (cmd.type === 'C') {
-                    shapePath.bezierCurveTo(
-                        cmd.x1 + offsetX, -(cmd.y1 + offsetY),
-                        cmd.x2 + offsetX, -(cmd.y2 + offsetY),
-                        cmd.x + offsetX, -(cmd.y + offsetY)
-                    );
-                } else if (cmd.type === 'Z') {
-                    if (shapePath.currentPath) shapePath.currentPath.closePath();
-                }
+        function reset3DCamera() {
+            if (!camera3D || !controls3D) return;
+            camera3D.position.set(0, 0, 140);
+            controls3D.target.set(0, 0, 0);
+            controls3D.update();
+        }
+
+        function buildExtruded3DGroup() {
+            const group = new THREE.Group();
+            if (!window.THREE || !window.THREE.SVGLoader || !state.currentSvgPathData) {
+                return group;
+            }
+
+            const { x, y, width, height } = state.currentSvgViewBox;
+            const cleanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}"><path d="${state.currentSvgPathData}" /></svg>`;
+
+            const loader = new THREE.SVGLoader();
+            const parsed = loader.parse(cleanSvg);
+
+            const targetWidthMm = state.modelWidth;
+            const safeWidth = Math.max(10, width);
+            const scaleFactor = targetWidthMm / safeWidth;
+
+            const extrudeSettings = {
+                depth: state.extrudeDepth,
+                bevelEnabled: state.extraStroke > 0 || state.isBold,
+                bevelThickness: Math.min(2, Math.max(0.4, state.extraStroke * 0.25)),
+                bevelSize: Math.min(1.5, Math.max(0.3, state.extraStroke * 0.2)),
+                bevelSegments: 2,
+                curveSegments: 12
+            };
+
+            const materialColor = new THREE.Color(state.textColor);
+            const material = new THREE.MeshStandardMaterial({
+                color: materialColor,
+                roughness: 0.35,
+                metalness: 0.1
             });
-            return shapePath.toShapes(true);
-        }
 
-        function rebuild3DPreview() {
-            const overlay = document.getElementById('stl-loading-overlay');
-            overlay.classList.remove('hidden');
-
-            setTimeout(() => {
-                try {
-                    if (currentMeshGroup) {
-                        threeScene.remove(currentMeshGroup);
-                    }
-
-                    currentMeshGroup = new THREE.Group();
-
-                    const items = currentSTLConfig.items;
-                    const userFontSize = parseInt(document.getElementById('font-size-slider').value, 10);
-                    const scaleFactor = userFontSize / 64;
-                    const extrudeDepth = parseFloat(document.getElementById('stl-depth-slider').value);
-                    const includeBaseplate = document.getElementById('stl-baseplate-check').checked;
-                    const layout = items.length > 1 ? document.getElementById('batch-layout-select').value : 'vertical';
-
-                    const physicalFontSize = 26 * scaleFactor;
-                    const lineHeight = physicalFontSize * 2.0;
-                    const gapX = physicalFontSize * 0.9;
-                    const gapY = physicalFontSize * 0.6;
-
-                    const textMat = new THREE.MeshStandardMaterial({
-                        color: 0xf59e0b,
-                        roughness: 0.3,
-                        metalness: 0.2
-                    });
-
-                    const itemBlocks = items.map(it => {
-                        const subLines = it.text.split('\n').filter(l => l.trim().length > 0);
-                        const otPaths = [];
-                        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-                        subLines.forEach((line, lIdx) => {
-                            const p = activeVectorFont.getPath(line, 0, lIdx * lineHeight, physicalFontSize);
-                            const b = p.getBoundingBox();
-                            if (isFinite(b.x1) && b.x1 < minX) minX = b.x1;
-                            if (isFinite(b.y1) && b.y1 < minY) minY = b.y1;
-                            if (isFinite(b.x2) && b.x2 > maxX) maxX = b.x2;
-                            if (isFinite(b.y2) && b.y2 > maxY) maxY = b.y2;
-                            otPaths.push(p);
-                        });
-
-                        if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 40; maxY = physicalFontSize; }
-                        return { otPaths, minX, minY, width: maxX - minX, height: maxY - minY };
-                    });
-
-                    const textGroup = new THREE.Group();
-
-                    const extrudeBlock = (block, shiftX, shiftY) => {
-                        block.otPaths.forEach(op => {
-                            const shapes = opentypeToThreeShapes(op, shiftX, shiftY);
-                            if (shapes.length > 0) {
-                                const geo = new THREE.ExtrudeGeometry(shapes, {
-                                    depth: extrudeDepth,
-                                    bevelEnabled: true,
-                                    bevelThickness: 0.18,
-                                    bevelSize: 0.1,
-                                    bevelSegments: 2,
-                                    curveSegments: 8
-                                });
-                                textGroup.add(new THREE.Mesh(geo, textMat));
-                            }
-                        });
-                    };
-
-                    if (layout === 'grid2' && itemBlocks.length > 1) {
-                        const col0W = Math.max(...itemBlocks.filter((_, idx) => idx % 2 === 0).map(b => b.width));
-                        const col1W = Math.max(...itemBlocks.filter((_, idx) => idx % 2 === 1).map(b => b.width));
-                        let curY = 0;
-
-                        for (let idx = 0; idx < itemBlocks.length; idx += 2) {
-                            const bRight = itemBlocks[idx];
-                            const bLeft = itemBlocks[idx + 1];
-                            const rowH = Math.max(bRight.height, bLeft ? bLeft.height : 0);
-
-                            const rightCenterX = col1W + gapX + col0W / 2;
-                            extrudeBlock(
-                                bRight,
-                                rightCenterX - (bRight.minX + bRight.width / 2),
-                                curY - bRight.minY + (rowH - bRight.height) / 2
-                            );
-
-                            if (bLeft) {
-                                const leftCenterX = col1W / 2;
-                                extrudeBlock(
-                                    bLeft,
-                                    leftCenterX - (bLeft.minX + bLeft.width / 2),
-                                    curY - bLeft.minY + (rowH - bLeft.height) / 2
-                                );
-                            }
-                            curY += rowH + (idx + 2 < itemBlocks.length ? gapY : 0);
-                        }
-                    } else {
-                        let curY = 0;
-                        itemBlocks.forEach((b, idx) => {
-                            extrudeBlock(b, -(b.minX + b.width / 2), curY - b.minY);
-                            curY += b.height + (idx + 1 < itemBlocks.length ? gapY : 0);
-                        });
-                    }
-
-                    const box = new THREE.Box3().setFromObject(textGroup);
-                    const center = box.getCenter(new THREE.Vector3());
-                    const size = box.getSize(new THREE.Vector3());
-
-                    textGroup.position.x = -center.x;
-                    textGroup.position.y = -center.y;
-                    textGroup.position.z = includeBaseplate ? 2.0 : 0;
-                    currentMeshGroup.add(textGroup);
-
-                    if (includeBaseplate && isFinite(size.x) && size.x > 0 && size.y > 0) {
-                        const pad = 6 * scaleFactor;
-                        const plateW = size.x + pad * 2;
-                        const plateH = size.y + pad * 2;
-                        const plateThickness = 2.0;
-
-                        const plateShape = new THREE.Shape();
-                        const r = 3;
-                        const x = -plateW / 2;
-                        const y = -plateH / 2;
-                        plateShape.moveTo(x + r, y);
-                        plateShape.lineTo(x + plateW - r, y);
-                        plateShape.quadraticCurveTo(x + plateW, y, x + plateW, y + r);
-                        plateShape.lineTo(x + plateW, y + plateH - r);
-                        plateShape.quadraticCurveTo(x + plateW, y + plateH, x + plateW - r, y + plateH);
-                        plateShape.lineTo(x + r, y + plateH);
-                        plateShape.quadraticCurveTo(x, y + plateH, x, y + plateH - r);
-                        plateShape.lineTo(x, y + r);
-                        plateShape.quadraticCurveTo(x, y, x + r, y);
-
-                        const plateGeo = new THREE.ExtrudeGeometry(plateShape, {
-                            depth: plateThickness,
-                            bevelEnabled: true,
-                            bevelThickness: 0.2,
-                            bevelSize: 0.2,
-                            bevelSegments: 2
-                        });
-
-                        const plateMat = new THREE.MeshStandardMaterial({
-                            color: 0x0d9488,
-                            roughness: 0.5,
-                            metalness: 0.1
-                        });
-
-                        const plateMesh = new THREE.Mesh(plateGeo, plateMat);
-                        plateMesh.position.z = 0;
-                        currentMeshGroup.add(plateMesh);
-                    }
-
-                    threeScene.add(currentMeshGroup);
-
-                    const dimW = isFinite(size.x) ? Math.round(size.x) : 50;
-                    const dimH = isFinite(size.y) ? Math.round(size.y) : 20;
-                    document.getElementById('stl-stats-label').textContent =
-                        `Anggaran Dimensi: ${dimW}mm × ${dimH}mm × ${(extrudeDepth + (includeBaseplate ? 2 : 0)).toFixed(1)}mm`;
-
-                    const maxDim = Math.max(dimW, dimH, 55);
-                    threeCamera.position.set(0, -maxDim * 0.75, maxDim * 1.15);
-                    threeControls.target.set(0, 0, 0);
-                    threeControls.update();
-                } catch (err) {
-                    console.error('Ralat membina 3D:', err);
-                    showToast('Ralat semasa menjana model 3D.', 'error');
-                } finally {
-                    overlay.classList.add('hidden');
+            for (const pathItem of parsed.paths) {
+                const shapes = THREE.SVGLoader.createShapes(pathItem);
+                for (const shape of shapes) {
+                    const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                    geometry.scale(scaleFactor, -scaleFactor, 1);
+                    const mesh = new THREE.Mesh(geometry, material);
+                    group.add(mesh);
                 }
-            }, 60);
+            }
+
+            const box = new THREE.Box3().setFromObject(group);
+            if (!box.isEmpty()) {
+                const center = new THREE.Vector3();
+                box.getCenter(center);
+                group.position.sub(center);
+            }
+
+            return group;
         }
 
-        function triggerSTLDownload() {
-            if (!currentMeshGroup) {
-                showToast('Model 3D belum sedia.', 'warning');
+        function update3DPreview() {
+            if (!modelGroup3D) return;
+            try {
+                while (modelGroup3D.children.length > 0) {
+                    const child = modelGroup3D.children[0];
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) child.material.dispose();
+                    modelGroup3D.remove(child);
+                }
+
+                const newModel = buildExtruded3DGroup();
+                modelGroup3D.add(newModel);
+            } catch (err) {
+                console.error('Error updating 3D preview:', err);
+            }
+        }
+
+        // =========================================================================
+        // 7. FUNGSI EKSPORT (PNG, SVG BAMBU STUDIO, STL BAMBU STUDIO)
+        // =========================================================================
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportPNG() {
+            try {
+                if (!state.currentSvgMarkup) {
+                    showToast('Tiada teks untuk dieksport ke PNG.', 'error');
+                    return;
+                }
+
+                const canvas = document.getElementById('export-png-canvas');
+                const { width, height } = state.currentSvgViewBox;
+                const exportScale = 4;
+
+                const pxWidth = Math.max(400, Math.round(width * exportScale));
+                const pxHeight = Math.max(200, Math.round(height * exportScale));
+
+                canvas.width = pxWidth;
+                canvas.height = pxHeight;
+
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, pxWidth, pxHeight);
+
+                if (state.hasBackground) {
+                    ctx.fillStyle = state.bgColor;
+                    ctx.fillRect(0, 0, pxWidth, pxHeight);
+                }
+
+                const svgBlob = new Blob([state.currentSvgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                const img = new Image();
+
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0, pxWidth, pxHeight);
+                    URL.revokeObjectURL(url);
+
+                    canvas.toBlob((pngBlob) => {
+                        if (!pngBlob) {
+                            showToast('Gagal menjana fail PNG.', 'error');
+                            return;
+                        }
+                        triggerBlobDownload(pngBlob, `jawi-arab-${state.activeTarget}.png`);
+                        showToast('Fail PNG berjaya dimuat turun!', 'success');
+                    }, 'image/png');
+                };
+
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    showToast('Ralat ketika merender imej PNG.', 'error');
+                };
+
+                img.src = url;
+            } catch (err) {
+                console.error('Export PNG error:', err);
+                showToast('Ralat semasa mengeksport PNG.', 'error');
+            }
+        }
+
+        function exportSVGForBambuStudio() {
+            try {
+                if (!state.currentSvgPathData) {
+                    showToast('Tiada path vektor SVG untuk dimuat turun.', 'error');
+                    return;
+                }
+
+                const { x, y, width, height } = state.currentSvgViewBox;
+                const scaleFactor = state.modelWidth / Math.max(10, width);
+                const mmWidth = state.modelWidth.toFixed(2);
+                const mmHeight = (height * scaleFactor).toFixed(2);
+
+                const strokeAttr = state.extraStroke > 0
+                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"`
+                    : '';
+
+                const bambuSvg = [
+                    `<?xml version="1.0" encoding="UTF-8" standalone="no"?>`,
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="${mmWidth}mm" height="${mmHeight}mm" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}">`,
+                    `  <g id="BambuStudio_Vector_Layer">`,
+                    `    <path d="${state.currentSvgPathData}" fill="${state.textColor}" fill-rule="nonzero" ${strokeAttr} />`,
+                    `  </g>`,
+                    `</svg>`
+                ].join('\n');
+
+                const blob = new Blob([bambuSvg], { type: 'image/svg+xml;charset=utf-8' });
+                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}.svg`);
+                showToast('Fail SVG (Bambu Studio Ready) berjaya dimuat turun!', 'success');
+            } catch (err) {
+                console.error('Export SVG error:', err);
+                showToast('Ralat semasa mengeksport SVG.', 'error');
+            }
+        }
+
+        function exportSTLForBambuStudio() {
+            try {
+                if (!window.THREE || !window.THREE.STLExporter) {
+                    showToast('Enjin eksport STL tidak tersedia.', 'error');
+                    return;
+                }
+
+                const exportGroup = buildExtruded3DGroup();
+                if (!exportGroup.children.length) {
+                    showToast('Tiada model 3D untuk dieksport ke STL.', 'error');
+                    return;
+                }
+
+                const exporter = new THREE.STLExporter();
+                const stlBinaryOrAscii = exporter.parse(exportGroup, { binary: true });
+
+                const blob = stlBinaryOrAscii instanceof DataView
+                    ? new Blob([stlBinaryOrAscii.buffer], { type: 'application/octet-stream' })
+                    : new Blob([stlBinaryOrAscii], { type: 'text/plain;charset=utf-8' });
+
+                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}-${state.extrudeDepth}mm.stl`);
+                showToast('Fail STL 3D (Bambu Studio Ready) berjaya dimuat turun!', 'success');
+            } catch (err) {
+                console.error('Export STL error:', err);
+                showToast('Ralat semasa mengeksport STL.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 8. KAWALAN UI & EVENT LISTENERS
+        // =========================================================================
+        async function refreshStudioPreviews() {
+            updateCharCounts();
+            await render2DPreview();
+            update3DPreview();
+        }
+
+        function setActiveTarget(target) {
+            state.activeTarget = target;
+
+            const isJawi = target === 'jawi';
+            document.getElementById('active-target-label').textContent = isJawi ? 'Tulisan Jawi' : 'Bahasa Arab';
+
+            const cardJawi = document.getElementById('card-jawi');
+            const cardArab = document.getElementById('card-arab');
+            const selectJawiBtn = document.getElementById('select-jawi-btn');
+            const selectArabBtn = document.getElementById('select-arab-btn');
+            const tabJawi = document.getElementById('tab-jawi');
+            const tabArab = document.getElementById('tab-arab');
+
+            if (isJawi) {
+                cardJawi.classList.replace('border-slate-200', 'border-emerald-500');
+                cardJawi.classList.replace('dark:border-slate-800', 'dark:border-emerald-500');
+                cardArab.classList.replace('border-teal-500', 'border-slate-200');
+                cardArab.classList.replace('dark:border-teal-500', 'dark:border-slate-800');
+
+                selectJawiBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm';
+                selectJawiBtn.textContent = 'Aktif untuk 3D & Eksport';
+                selectArabBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-600 hover:text-white transition-colors';
+                selectArabBtn.textContent = 'Pilih untuk 3D & Eksport';
+
+                tabJawi.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all';
+                tabArab.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            } else {
+                cardArab.classList.replace('border-slate-200', 'border-teal-500');
+                cardArab.classList.replace('dark:border-slate-800', 'dark:border-teal-500');
+                cardJawi.classList.replace('border-emerald-500', 'border-slate-200');
+                cardJawi.classList.replace('dark:border-emerald-500', 'dark:border-slate-800');
+
+                selectArabBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-sm';
+                selectArabBtn.textContent = 'Aktif untuk 3D & Eksport';
+                selectJawiBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-600 hover:text-white transition-colors';
+                selectJawiBtn.textContent = 'Pilih untuk 3D & Eksport';
+
+                tabArab.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-400 shadow-sm transition-all';
+                tabJawi.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            }
+
+            refreshStudioPreviews();
+        }
+
+        function setTextColor(hex) {
+            state.textColor = hex;
+            document.getElementById('text-color').value = hex;
+            refreshStudioPreviews();
+        }
+
+        function copyText(elementId, label) {
+            const el = document.getElementById(elementId);
+            if (!el || !el.value.trim()) {
+                showToast(`Tiada ${label} untuk disalin.`, 'error');
                 return;
             }
-            const exporter = new THREE.STLExporter();
-            const stlBinary = exporter.parse(currentMeshGroup, { binary: true });
-            const blob = new Blob([stlBinary], { type: 'application/octet-stream' });
 
-            const fontSize = document.getElementById('font-size-slider').value;
-            const filename = currentSTLConfig.mode === 'single'
-                ? `3d-${currentSTLConfig.target}-baris-${currentSTLConfig.rowIndex}-${fontSize}px.stl`
-                : `3d-semua-${currentSTLConfig.target}-1fail-${fontSize}px.stl`;
-
-            triggerFileDownload(blob, filename);
-            showToast(`Fail 3D .STL berjaya dimuat turun!`, 'success');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(el.value).then(() => {
+                    showToast(`${label} berjaya disalin!`, 'success');
+                }).catch(() => {
+                    el.select();
+                    document.execCommand('copy');
+                    showToast(`${label} berjaya disalin!`, 'success');
+                });
+            } else {
+                el.select();
+                document.execCommand('copy');
+                showToast(`${label} berjaya disalin!`, 'success');
+            }
         }
+
+        function applyFontFamilyClass(fontName) {
+            const fontMap = {
+                'Amiri': 'font-amiri',
+                'Noto Naskh Arabic': 'font-noto',
+                'Scheherazade New': 'font-scheherazade',
+                'Reem Kufi': 'font-reem',
+                'Aref Ruqaa': 'font-aref'
+            };
+            const targetClass = fontMap[fontName] || 'font-amiri';
+            const allFontClasses = Object.values(fontMap);
+
+            ['jawi-output', 'arab-output'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove(...allFontClasses);
+                el.classList.add(targetClass);
+                el.style.fontWeight = state.isBold ? '700' : '400';
+            });
+        }
+
+        const rumiInputEl = document.getElementById('rumi-input');
+        if (rumiInputEl) {
+            rumiInputEl.addEventListener('input', (e) => {
+                const { jawi, arab } = convertRumiText(e.target.value);
+                document.getElementById('jawi-output').value = jawi;
+                document.getElementById('arab-output').value = arab;
+                refreshStudioPreviews();
+            });
+        }
+
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                showToast('Tema paparan ditukar.', 'info');
+            });
+        }
+
+        document.getElementById('btn-ai-convert').addEventListener('click', async () => {
+            const rumiVal = document.getElementById('rumi-input').value.trim();
+            if (!rumiVal) {
+                showToast('Sila masukkan teks Rumi terlebih dahulu.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('btn-ai-convert');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Menterjemah...</span>`;
+
+            const localResult = convertRumiText(rumiVal);
+            const internetResult = await translateArabicViaInternet(rumiVal, localResult.jawi, localResult.arab);
+
+            document.getElementById('jawi-output').value = internetResult.jawi;
+            document.getElementById('arab-output').value = internetResult.arab;
+
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            lucide.createIcons();
+
+            showToast(
+                internetResult.fromInternet
+                    ? 'Terjemahan Arab (internet + baris/harakat) berjaya!'
+                    : 'Tiada respons internet — menggunakan kamus & harakat tempatan.',
+                internetResult.fromInternet ? 'success' : 'info'
+            );
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('btn-sample').addEventListener('click', () => {
+            const samples = [
+                'Selamat Datang ke Malaysia',
+                'Bismillah',
+                'Assalamualaikum',
+                'Terima Kasih',
+                'Alhamdulillah'
+            ];
+            const current = document.getElementById('rumi-input').value.trim();
+            const next = samples[(samples.indexOf(current) + 1) % samples.length];
+            document.getElementById('rumi-input').value = next;
+            const { jawi, arab } = convertRumiText(next);
+            document.getElementById('jawi-output').value = jawi;
+            document.getElementById('arab-output').value = arab;
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            document.getElementById('rumi-input').value = '';
+            document.getElementById('jawi-output').value = '';
+            document.getElementById('arab-output').value = '';
+            refreshStudioPreviews();
+            showToast('Teks telah dikosongkan.', 'info');
+        });
+
+        document.getElementById('jawi-output').addEventListener('input', refreshStudioPreviews);
+        document.getElementById('arab-output').addEventListener('input', refreshStudioPreviews);
+
+        document.getElementById('font-select').addEventListener('change', (e) => {
+            state.fontFamily = e.target.value;
+            applyFontFamilyClass(state.fontFamily);
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('btn-bold').addEventListener('click', (e) => {
+            state.isBold = !state.isBold;
+            const btn = e.currentTarget;
+            if (state.isBold) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-700', 'dark:text-emerald-300');
+            } else {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-700', 'dark:text-emerald-300');
+            }
+            applyFontFamilyClass(state.fontFamily);
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('text-color').addEventListener('input', (e) => {
+            state.textColor = e.target.value;
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('btn-bg-toggle').addEventListener('click', () => {
+            state.hasBackground = !state.hasBackground;
+            const bgColorInput = document.getElementById('bg-color');
+            const bgStatusText = document.getElementById('bg-status-text');
+
+            if (state.hasBackground) {
+                bgStatusText.textContent = 'Ada Latar';
+                bgColorInput.disabled = false;
+                bgColorInput.classList.remove('opacity-40');
+            } else {
+                bgStatusText.textContent = 'Tanpa Latar';
+                bgColorInput.disabled = true;
+                bgColorInput.classList.add('opacity-40');
+            }
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('bg-color').addEventListener('input', (e) => {
+            state.bgColor = e.target.value;
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('extra-stroke').addEventListener('input', (e) => {
+            state.extraStroke = parseFloat(e.target.value) || 0;
+            document.getElementById('stroke-val').textContent = `${state.extraStroke} px`;
+            refreshStudioPreviews();
+        });
+
+        document.getElementById('extrude-depth').addEventListener('input', (e) => {
+            state.extrudeDepth = parseFloat(e.target.value) || 5;
+            document.getElementById('depth-val').textContent = `${state.extrudeDepth} mm`;
+            update3DPreview();
+        });
+
+        document.getElementById('model-width').addEventListener('input', (e) => {
+            state.modelWidth = parseFloat(e.target.value) || 100;
+            document.getElementById('scale-val').textContent = `${state.modelWidth} mm`;
+            update3DPreview();
+        });
+
+        document.getElementById('btn-reset-cam').addEventListener('click', reset3DCamera);
+        document.getElementById('btn-dl-png').addEventListener('click', exportPNG);
+        document.getElementById('btn-dl-svg').addEventListener('click', exportSVGForBambuStudio);
+        document.getElementById('btn-dl-stl').addEventListener('click', exportSTLForBambuStudio);
+
+        // =========================================================================
+        // 9. INISIALISASI AWAL
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            init3DScene();
+            applyFontFamilyClass(state.fontFamily);
+            refreshStudioPreviews();
+        });
     </script>
 </body>
 </html>
