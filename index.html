@@ -200,7 +200,7 @@
 
                     <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
 
-                        Penukar Rumi, Kaligrafi & Penjana Vektor SVG/STL (Bambu Studio Ready • Nozzle 0.4 mm FDM)
+                        Penukar Rumi, Kaligrafi & Penjana Vektor SVG/STL (Bambu Studio Ready • STL Ringan &amp; Berkualiti FDM)
 
                     </p>
 
@@ -768,7 +768,7 @@
 
                         </span>
 
-                        <span id="fdm-mesh-badge" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Nozzle 0.4mm • Curve 24 / Bevel 4</span>
+                        <span id="fdm-mesh-badge" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Nozzle 0.4mm • Curve 16 / Bevel 2 (STL Ringan)</span>
 
                     </div>
 
@@ -842,13 +842,13 @@
 
                             <i data-lucide="download" class="w-5 h-5 text-emerald-500"></i>
 
-                            Muat Turun Fail (3 Format • Profil Nozzle 0.4 mm FDM)
+                            Muat Turun Fail (3 Format • STL Ringan &amp; Berkualiti FDM)
 
                         </h4>
 
                         <p class="text-xs text-slate-500 dark:text-slate-400">
 
-                            PNG resolusi tinggi (6x), SVG presisi tinggi, dan STL dengan <em>curve &amp; bevel segments</em> seimbang untuk <strong>Nozzle 0.4 mm FDM &amp; Bambu Studio</strong>.
+                            STL dioptimumkan dengan <em>triangle</em> padat pada lengkungan dan ringkas pada permukaan rata supaya fail kecil tetapi tetap <em>smooth</em> pada <strong>Nozzle 0.4 mm FDM</strong>.
 
                         </p>
 
@@ -904,7 +904,7 @@
 
                                 <div>Muat Turun STL</div>
 
-                                <div class="text-[10px] font-normal text-teal-100">Nozzle 0.4mm STL</div>
+                                <div class="text-[10px] font-normal text-teal-100">STL Ringan (0.4mm FDM)</div>
 
                             </div>
 
@@ -990,9 +990,11 @@
 
         /**
 
-         * Mengembalikan nilai curveSegments dan bevelSegments berdasarkan profil nozzle FDM.
+         * Mengembalikan nilai curveSegments dan bevelSegments yang dioptimumkan agar saiz fail STL
 
-         * Lalai ialah Nozzle 0.4 mm -> curveSegments: 24, bevelSegments: 4.
+         * jauh lebih ringan tanpa mengurangkan kehalusan lengkungan pada cetakan FDM.
+
+         * Lalai Nozzle 0.4 mm -> curveSegments: 16, bevelSegments: 2.
 
          */
 
@@ -1000,11 +1002,11 @@
 
             const profiles = {
 
-                0.2: { curveSegments: 34, bevelSegments: 6, label: 'Nozzle 0.2mm • Curve 34 / Bevel 6' },
+                0.2: { curveSegments: 22, bevelSegments: 3, label: 'Nozzle 0.2mm • Curve 22 / Bevel 3 (STL Ringan)' },
 
-                0.4: { curveSegments: 24, bevelSegments: 4, label: 'Nozzle 0.4mm • Curve 24 / Bevel 4' },
+                0.4: { curveSegments: 16, bevelSegments: 2, label: 'Nozzle 0.4mm • Curve 16 / Bevel 2 (STL Ringan)' },
 
-                0.6: { curveSegments: 16, bevelSegments: 3, label: 'Nozzle 0.6mm • Curve 16 / Bevel 3' }
+                0.6: { curveSegments: 12, bevelSegments: 2, label: 'Nozzle 0.6mm • Curve 12 / Bevel 2 (STL Ringan)' }
 
             };
 
@@ -2280,9 +2282,9 @@
 
         /**
 
-         * Menjana Path SVG tertutup (Closed Path) dengan ketepatan koordinat 3 perpuluhan (0.001)
+         * Menjana Path SVG tertutup (Closed Path) dengan 2 titik perpuluhan (0.01)
 
-         * supaya lengkungan dan bulatan kekal licin apabila ditukar kepada mesh & triangle FDM.
+         * supaya saiz fail teks SVG/STL lebih kecil tetapi tetap licin pada cetakan FDM.
 
          */
 
@@ -2292,7 +2294,7 @@
 
             const font = await loadOpenTypeFont(state.fontFamily, state.isBold);
 
-            const fontSize = 180;
+            const fontSize = 160;
 
 
 
@@ -2360,13 +2362,13 @@
 
                     const rawPathData = closedCommands.map(cmd => {
 
-                        if (cmd.type === 'M') return `M ${cmd.x.toFixed(3)} ${cmd.y.toFixed(3)}`;
+                        if (cmd.type === 'M') return `M ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
 
-                        if (cmd.type === 'L') return `L ${cmd.x.toFixed(3)} ${cmd.y.toFixed(3)}`;
+                        if (cmd.type === 'L') return `L ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
 
-                        if (cmd.type === 'Q') return `Q ${cmd.x1.toFixed(3)} ${cmd.y1.toFixed(3)} ${cmd.x.toFixed(3)} ${cmd.y.toFixed(3)}`;
+                        if (cmd.type === 'Q') return `Q ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
 
-                        if (cmd.type === 'C') return `C ${cmd.x1.toFixed(3)} ${cmd.y1.toFixed(3)} ${cmd.x2.toFixed(3)} ${cmd.y2.toFixed(3)} ${cmd.x.toFixed(3)} ${cmd.y.toFixed(3)}`;
+                        if (cmd.type === 'C') return `C ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x2.toFixed(2)} ${cmd.y2.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
 
                         if (cmd.type === 'Z') return 'Z';
 
@@ -2380,7 +2382,7 @@
 
                     if (maxX > minX + 5 && maxY > minY + 5 && hasCurvesOrLines) {
 
-                        const strokePad = Math.max(14, state.extraStroke * 4);
+                        const strokePad = Math.max(12, state.extraStroke * 3.5);
 
                         const vbX = minX - strokePad;
 
@@ -2418,7 +2420,7 @@
 
             const estWidth = Math.max(240, Array.from(text).length * 46);
 
-            const fallbackPath = `M 20.000 35.000 L ${(estWidth - 20).toFixed(3)} 35.000 L ${(estWidth - 20).toFixed(3)} 135.000 L 20.000 135.000 Z`;
+            const fallbackPath = `M 20.00 35.00 L ${(estWidth - 20).toFixed(2)} 35.00 L ${(estWidth - 20).toFixed(2)} 135.00 L 20.00 135.00 Z`;
 
             return {
 
@@ -2510,7 +2512,7 @@
 
         // =========================================================================
 
-        // 6. PAPARAN 3D INTERAKTIF (THREE.JS) & EKSPORT STL (NOZZLE 0.4MM FDM)
+        // 6. PAPARAN 3D INTERAKTIF (THREE.JS) & EKSPORT STL RINGAN BERKUALITI FDM
 
         // =========================================================================
 
@@ -2654,9 +2656,9 @@
 
         /**
 
-         * Menjana model 3D yang dioptimumkan untuk pencetak 3D FDM (lalai Nozzle 0.4 mm:
+         * Menjana model 3D yang ringan (jumlah triangle terkawal) tetapi mengekalkan
 
-         * curveSegments = 24, bevelSegments = 4).
+         * kualiti lengkungan/bulatan untuk pencetak 3D FDM.
 
          */
 
@@ -2674,7 +2676,7 @@
 
             const { x, y, width, height } = state.currentSvgViewBox;
 
-            const cleanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.toFixed(3)} ${y.toFixed(3)} ${width.toFixed(3)} ${height.toFixed(3)}"><path d="${state.currentSvgPathData}" /></svg>`;
+            const cleanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}"><path d="${state.currentSvgPathData}" /></svg>`;
 
 
 
@@ -2694,17 +2696,21 @@
 
             const meshConfig = getNozzleMeshSegments(state.nozzleMm);
 
-            const hasBevel = state.extraStroke > 0 || state.isBold;
+            // Aktifkan bevel hanya jika ketebalan/stroke cukup besar agar triangle tidak berganda tanpa sebab
+
+            const hasBevel = state.extraStroke >= 1.5 || (state.isBold && state.extraStroke > 0);
 
             const extrudeSettings = {
 
                 depth: state.extrudeDepth,
 
+                steps: 1,
+
                 bevelEnabled: hasBevel,
 
-                bevelThickness: hasBevel ? Math.min(1.2, Math.max(0.35, state.extraStroke * 0.18)) : 0,
+                bevelThickness: hasBevel ? Math.min(0.8, Math.max(0.25, state.extraStroke * 0.12)) : 0,
 
-                bevelSize: hasBevel ? Math.min(0.9, Math.max(0.25, state.extraStroke * 0.14)) : 0,
+                bevelSize: hasBevel ? Math.min(0.6, Math.max(0.2, state.extraStroke * 0.1)) : 0,
 
                 bevelSegments: hasBevel ? meshConfig.bevelSegments : 1,
 
@@ -2738,9 +2744,19 @@
 
                     geometry.scale(scaleFactor, -scaleFactor, 1);
 
-                    geometry.computeVertexNormals();
+                    // Tukar ke non-indexed ringkas dan kira normal sekali sahaja
 
-                    const mesh = new THREE.Mesh(geometry, material);
+                    const cleanGeom = geometry.index ? geometry.toNonIndexed() : geometry;
+
+                    if (cleanGeom !== geometry) {
+
+                        geometry.dispose();
+
+                    }
+
+                    cleanGeom.computeVertexNormals();
+
+                    const mesh = new THREE.Mesh(cleanGeom, material);
 
                     group.add(mesh);
 
@@ -2806,7 +2822,7 @@
 
         // =========================================================================
 
-        // 7. FUNGSI EKSPORT (PNG ULTRA HD, SVG FDM SMOOTH, STL NOZZLE 0.4MM)
+        // 7. FUNGSI EKSPORT (PNG ULTRA HD, SVG FDM SMOOTH, STL RINGAN BERKUALITI)
 
         // =========================================================================
 
@@ -2964,15 +2980,15 @@
 
                 const scaleFactor = state.modelWidth / Math.max(10, width);
 
-                const mmWidth = state.modelWidth.toFixed(3);
+                const mmWidth = state.modelWidth.toFixed(2);
 
-                const mmHeight = (height * scaleFactor).toFixed(3);
+                const mmHeight = (height * scaleFactor).toFixed(2);
 
 
 
                 const strokeAttr = state.extraStroke > 0
 
-                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(3)}" stroke-linejoin="round" stroke-linecap="round"`
+                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"`
 
                     : '';
 
@@ -2982,7 +2998,7 @@
 
                     `<?xml version="1.0" encoding="UTF-8" standalone="no"?>`,
 
-                    `<svg xmlns="http://www.w3.org/2000/svg" width="${mmWidth}mm" height="${mmHeight}mm" viewBox="${x.toFixed(3)} ${y.toFixed(3)} ${width.toFixed(3)} ${height.toFixed(3)}" shape-rendering="geometricPrecision">`,
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="${mmWidth}mm" height="${mmHeight}mm" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}" shape-rendering="geometricPrecision">`,
 
                     `  <g id="BambuStudio_Nozzle${state.nozzleMm}_Vector_Layer">`,
 
@@ -3042,21 +3058,21 @@
 
                 const exporter = new THREE.STLExporter();
 
-                const stlBinaryOrAscii = exporter.parse(exportGroup, { binary: true });
+                const stlBinary = exporter.parse(exportGroup, { binary: true });
 
 
 
-                const blob = stlBinaryOrAscii instanceof DataView
+                const blob = stlBinary instanceof DataView
 
-                    ? new Blob([stlBinaryOrAscii.buffer], { type: 'application/octet-stream' })
+                    ? new Blob([stlBinary.buffer], { type: 'application/octet-stream' })
 
-                    : new Blob([stlBinaryOrAscii], { type: 'text/plain;charset=utf-8' });
+                    : new Blob([stlBinary], { type: 'application/octet-stream' });
 
 
 
-                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}-${state.extrudeDepth}mm-nozzle${state.nozzleMm}.stl`);
+                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}-${state.extrudeDepth}mm-ringan.stl`);
 
-                showToast(`Fail STL 3D (Nozzle ${state.nozzleMm}mm) berjaya dimuat turun!`, 'success');
+                showToast('Fail STL ringan & berkualiti FDM berjaya dimuat turun!', 'success');
 
             } catch (err) {
 
