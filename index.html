@@ -159,9 +159,56 @@
             line-height: 1;
             opacity: 0.9;
         }
+
+        /* Modal Akses Sumber Dilindungi */
+        #protected-source-modal {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
+
+    <!-- Modal Akses Sumber Dilindungi (Muncul bila tekan Ctrl+U / Inspect / Klik Kanan) -->
+    <div id="protected-source-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/65 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-slate-900/95 border border-slate-700/80 text-white p-6 shadow-2xl text-center space-y-4">
+            <div class="text-4xl leading-none select-none">🔒</div>
+            <div class="space-y-1.5">
+                <h2 class="text-lg font-bold tracking-tight text-white">Akses Sumber Dilindungi</h2>
+                <p class="text-xs leading-relaxed text-slate-300">
+                    Sumber sistem ini dilindungi. Masukkan kata laluan pemilik untuk menutup amaran ini.
+                </p>
+            </div>
+
+            <form id="owner-password-form" class="space-y-3 text-left">
+                <input
+                    id="owner-password-input"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="Kata laluan pemilik"
+                    class="w-full rounded-xl border border-sky-400/80 bg-slate-800/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+                <p id="owner-password-error" class="hidden text-xs font-medium text-rose-400 text-center">
+                    Kata laluan salah. Sila cuba lagi.
+                </p>
+
+                <button
+                    type="submit"
+                    class="w-full rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] py-2.5 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-sky-500/25 transition-all"
+                >
+                    SAHKAN
+                </button>
+            </form>
+
+            <button
+                id="btn-close-protected-modal"
+                type="button"
+                class="w-full rounded-xl bg-slate-700/80 hover:bg-slate-600/80 active:scale-[0.99] py-2.5 text-xs font-bold uppercase tracking-wider text-slate-200 transition-all"
+            >
+                TUTUP
+            </button>
+        </div>
+    </div>
 
     <!-- Notifikasi Toast -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -593,6 +640,86 @@
     <canvas id="export-png-canvas" class="hidden"></canvas>
 
     <script>
+        // =========================================================================
+        // 0. PERLINDUNGAN MODAL AKSES SUMBER (CTRL+U / INSPECT / KLIK KANAN)
+        // =========================================================================
+        // TUKAR KATA LALUAN DI BAWAH KEPADA KATA LALUAN ANDA SENDIRI:
+        const OWNER_SOURCE_PASSWORD = "TUKAR_KATA_LALUAN_ANDA_DI_SINI";
+
+        (function initSourceProtectionModal() {
+            const modal = document.getElementById('protected-source-modal');
+            const form = document.getElementById('owner-password-form');
+            const input = document.getElementById('owner-password-input');
+            const errorMsg = document.getElementById('owner-password-error');
+            const closeBtn = document.getElementById('btn-close-protected-modal');
+
+            function openProtectedModal() {
+                if (!modal) return;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (errorMsg) errorMsg.classList.add('hidden');
+                if (input) {
+                    input.value = '';
+                    setTimeout(() => input.focus(), 50);
+                }
+            }
+
+            function closeProtectedModal() {
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (errorMsg) errorMsg.classList.add('hidden');
+                if (input) input.value = '';
+            }
+
+            // Sekat Ctrl+U, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+S, F12
+            window.addEventListener('keydown', function (e) {
+                const key = (e.key || '').toLowerCase();
+                const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+                const isBlockedCombo =
+                    (isCtrlOrCmd && key === 'u') ||
+                    (isCtrlOrCmd && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+                    (isCtrlOrCmd && key === 's') ||
+                    e.key === 'F12';
+
+                if (isBlockedCombo) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openProtectedModal();
+                    return false;
+                }
+            }, true);
+
+            // Sekat klik kanan pada laman web & buka modal perlindungan sumber
+            window.addEventListener('contextmenu', function (e) {
+                if (modal && !modal.classList.contains('hidden')) {
+                    return;
+                }
+                e.preventDefault();
+                openProtectedModal();
+            }, true);
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const entered = (input ? input.value : '').trim();
+                    if (entered && entered === OWNER_SOURCE_PASSWORD) {
+                        closeProtectedModal();
+                        if (typeof showToast === 'function') {
+                            showToast('Kata laluan pemilik disahkan.', 'success');
+                        }
+                    } else if (errorMsg) {
+                        errorMsg.classList.remove('hidden');
+                    }
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeProtectedModal);
+            }
+        })();
+
         // =========================================================================
         // 1. INISIALISASI IKON & STATE APLIKASI
         // =========================================================================
@@ -1255,7 +1382,6 @@
             const ctx = canvas.getContext('2d');
             const imgData = ctx.getImageData(0, 0, w, h).data;
 
-            // Grid binari (1 = solid/ink, 0 = kosong)
             const mask = new Uint8Array(w * h);
             let minX = w, minY = h, maxX = -1, maxY = -1;
             for (let y = 0; y < h; y++) {
@@ -1276,15 +1402,11 @@
                 return null;
             }
 
-            // Kumpul segmen sempadan piksel (pixel boundary edges) untuk semua komponen bersambung
-            // Arah edge: atas (y), bawah (y+1), kiri (x), kanan (x+1)
-            const hEdges = []; // { x0, x1, y, dir: +1 (top-to-bottom), -1 (bottom-to-top) }
-            const vEdges = []; // { x, y0, y1, dir }
+            const hEdges = [];
+            const vEdges = [];
 
             for (let y = minY; y <= maxY; y++) {
                 const rowOff = y * w;
-                const upSolid = (y > 0) ? mask[(y - 1) * w] : 0;
-                const dnSolid = (y + 1 < h) ? mask[(y + 1) * w] : 0;
                 for (let x = minX; x <= maxX; x++) {
                     const cur = mask[rowOff + x];
                     if (!cur) continue;
@@ -1300,7 +1422,6 @@
                 }
             }
 
-            // Gabung segmen lurus berturutan supaya jumlah titik/triangle 3D STL ringkas dan kemas
             const allEdges = hEdges.concat(vEdges);
             const byStart = new Map();
             const keyOf = (px, py) => `${px},${py}`;
@@ -1341,7 +1462,6 @@
                         const dx2 = Math.sign(nextEdge.x2 - nextEdge.x1);
                         const dy2 = Math.sign(nextEdge.y2 - nextEdge.y1);
 
-                        // Jika arah sama, lanjutkan titik akhir; jika berbelok, tambah bucu baru
                         if (dx1 === dx2 && dy1 === dy2) {
                             lastPt.x = nextEdge.x2;
                             lastPt.y = nextEdge.y2;
@@ -1352,13 +1472,11 @@
                         curX = nextEdge.x2;
                         curY = nextEdge.y2;
                         if (curX === poly[0].x && curY === poly[0].y) {
-                            // Buang titik akhir yang sama dengan titik awal
                             poly.pop();
                             break;
                         }
                     }
 
-                    // Buang titik kolinear pada sambungan penutup gelung
                     if (poly.length >= 3) {
                         const first = poly[0];
                         const last = poly[poly.length - 1];
@@ -1378,7 +1496,6 @@
 
             if (!loops.length) return null;
 
-            // Tapis gelung mikro (< 2px bounding span) untuk elak noise anti-aliasing
             const filteredLoops = loops.filter(pts => {
                 let lx0 = Infinity, ly0 = Infinity, lx1 = -Infinity, ly1 = -Infinity;
                 for (const p of pts) {
@@ -1392,7 +1509,6 @@
 
             if (!filteredLoops.length) return null;
 
-            // Subsample langkah 2px pada gelung panjang untuk melicinkan tangga piksel & mengecilkan saiz fail STL
             const dParts = [];
             for (const pts of filteredLoops) {
                 const smoothPts = [];
