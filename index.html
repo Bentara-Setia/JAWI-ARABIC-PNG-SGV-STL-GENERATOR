@@ -1214,64 +1214,240 @@
             return shaped.join('');
         }
 
-        async function buildVectorData(rawText) {
-            const text = (rawText || '').trim() || 'سلامت داتڠ';
-            const font = await loadOpenTypeFont(state.fontFamily, state.isBold);
-            const fontSize = 160;
-            if (font) {
-                try {
-                    const shapedText = shapeArabicContextual(text);
-                    const visualGlyphs = Array.from(shapedText).reverse().join('');
-                    let path;
-                    try {
-                        path = font.getPath(visualGlyphs, 0, fontSize, fontSize, {
-                            kerning: false,
-                            features: {}
-                        });
-                    } catch (gsubErr) {
-                        let curX = 0;
-                        const combined = new window.opentype.Path();
-                        for (const ch of Array.from(visualGlyphs)) {
-                            const glyph = font.charToGlyph(ch);
-                            const gPath = glyph.getPath(curX, fontSize, fontSize);
-                            combined.commands.push(...gPath.commands);
-                            const advance = (glyph.advanceWidth || 600) * (fontSize / (font.unitsPerEm || 1000));
-                            curX += advance;
-                        }
-                        path = combined;
+        function renderShapedArabicToOffscreenCanvas(text, fontFamily, isBold, extraStroke) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const fontSize = 180;
+            const fontWeight = isBold ? '700' : '400';
+            const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
+            ctx.font = fontSpec;
+            const measured = ctx.measureText(text);
+            const textWidth = Math.max(260, Math.ceil(measured.width || (Array.from(text).length * 90)));
+            const padX = Math.max(48, Math.ceil(extraStroke * 6 + 36));
+            const padY = Math.max(64, Math.ceil(extraStroke * 6 + 54));
+            canvas.width = textWidth + padX * 2;
+            canvas.height = fontSize + padY * 2;
+
+            const rCtx = canvas.getContext('2d');
+            rCtx.clearRect(0, 0, canvas.width, canvas.height);
+            rCtx.direction = 'rtl';
+            rCtx.textAlign = 'center';
+            rCtx.textBaseline = 'middle';
+            rCtx.font = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
+            rCtx.fillStyle = '#000000';
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2 + 8;
+
+            if (extraStroke > 0) {
+                rCtx.strokeStyle = '#000000';
+                rCtx.lineWidth = extraStroke * 2.2;
+                rCtx.lineJoin = 'round';
+                rCtx.lineCap = 'round';
+                rCtx.strokeText(text, centerX, centerY);
+            }
+            rCtx.fillText(text, centerX, centerY);
+            return canvas;
+        }
+
+        function traceAlphaBitmapToSvgPath(canvas) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+
+            // Grid binari (1 = solid/ink, 0 = kosong)
+            const mask = new Uint8Array(w * h);
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+            for (let y = 0; y < h; y++) {
+                const rowOff = y * w;
+                for (let x = 0; x < w; x++) {
+                    const alpha = imgData[(rowOff + x) * 4 + 3];
+                    if (alpha >= 96) {
+                        mask[rowOff + x] = 1;
+                        if (x < minX) minX = x;
+                        if (y < minY) minY = y;
+                        if (x > maxX) maxX = x;
+                        if (y > maxY) maxY = y;
                     }
-                    const closedCommands = path.commands.map(cmd => cmd.type === 'Z' ? { type: 'Z' } : cmd);
-                    const bbox = path.getBoundingBox();
-                    const minX = Number.isFinite(bbox.x1) ? bbox.x1 : 0;
-                    const minY = Number.isFinite(bbox.y1) ? bbox.y1 : 0;
-                    const maxX = Number.isFinite(bbox.x2) ? bbox.x2 : 400;
-                    const maxY = Number.isFinite(bbox.y2) ? bbox.y2 : 180;
-                    const rawPathData = closedCommands.map(cmd => {
-                        if (cmd.type === 'M') return `M ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
-                        if (cmd.type === 'L') return `L ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
-                        if (cmd.type === 'Q') return `Q ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
-                        if (cmd.type === 'C') return `C ${cmd.x1.toFixed(2)} ${cmd.y1.toFixed(2)} ${cmd.x2.toFixed(2)} ${cmd.y2.toFixed(2)} ${cmd.x.toFixed(2)} ${cmd.y.toFixed(2)}`;
-                        if (cmd.type === 'Z') return 'Z';
-                        return '';
-                    }).filter(Boolean).join(' ').trim();
-                    const hasCurvesOrLines = /[LQCM]\s*-?\d+/i.test(rawPathData);
-                    if (maxX > minX + 5 && maxY > minY + 5 && hasCurvesOrLines) {
-                        const strokePad = Math.max(12, state.extraStroke * 3.5);
-                        const vbX = minX - strokePad;
-                        const vbY = minY - strokePad;
-                        const vbWidth = Math.max(80, (maxX - minX) + strokePad * 2);
-                        const vbHeight = Math.max(60, (maxY - minY) + strokePad * 2);
-                        const pathData = rawPathData.endsWith('Z') ? rawPathData : `${rawPathData} Z`;
-                        return {
-                            pathData,
-                            viewBox: { x: vbX, y: vbY, width: vbWidth, height: vbHeight },
-                            text
-                        };
-                    }
-                } catch (err) {
-                    console.warn('OpenType path generation fallback triggered:', err);
                 }
             }
+
+            if (maxX < minX || maxY < minY) {
+                return null;
+            }
+
+            // Kumpul segmen sempadan piksel (pixel boundary edges) untuk semua komponen bersambung
+            // Arah edge: atas (y), bawah (y+1), kiri (x), kanan (x+1)
+            const hEdges = []; // { x0, x1, y, dir: +1 (top-to-bottom), -1 (bottom-to-top) }
+            const vEdges = []; // { x, y0, y1, dir }
+
+            for (let y = minY; y <= maxY; y++) {
+                const rowOff = y * w;
+                const upSolid = (y > 0) ? mask[(y - 1) * w] : 0;
+                const dnSolid = (y + 1 < h) ? mask[(y + 1) * w] : 0;
+                for (let x = minX; x <= maxX; x++) {
+                    const cur = mask[rowOff + x];
+                    if (!cur) continue;
+                    const up = (y > 0) ? mask[(y - 1) * w + x] : 0;
+                    const dn = (y + 1 < h) ? mask[(y + 1) * w + x] : 0;
+                    const lf = (x > 0) ? mask[rowOff + (x - 1)] : 0;
+                    const rt = (x + 1 < w) ? mask[rowOff + (x + 1)] : 0;
+
+                    if (!up) hEdges.push({ x1: x, y1: y, x2: x + 1, y2: y });
+                    if (!dn) hEdges.push({ x1: x + 1, y1: y + 1, x2: x, y2: y + 1 });
+                    if (!lf) vEdges.push({ x1: x, y1: y + 1, x2: x, y2: y });
+                    if (!rt) vEdges.push({ x1: x + 1, y1: y, x2: x + 1, y2: y + 1 });
+                }
+            }
+
+            // Gabung segmen lurus berturutan supaya jumlah titik/triangle 3D STL ringkas dan kemas
+            const allEdges = hEdges.concat(vEdges);
+            const byStart = new Map();
+            const keyOf = (px, py) => `${px},${py}`;
+
+            for (let i = 0; i < allEdges.length; i++) {
+                const e = allEdges[i];
+                const k = keyOf(e.x1, e.y1);
+                if (!byStart.has(k)) byStart.set(k, []);
+                byStart.get(k).push({ ...e, used: false });
+            }
+
+            const loops = [];
+            for (const [, list] of byStart.entries()) {
+                for (const edge of list) {
+                    if (edge.used) continue;
+                    edge.used = true;
+                    const poly = [{ x: edge.x1, y: edge.y1 }, { x: edge.x2, y: edge.y2 }];
+                    let curX = edge.x2;
+                    let curY = edge.y2;
+                    let guard = 0;
+
+                    while (guard++ < 250000) {
+                        const bucket = byStart.get(keyOf(curX, curY));
+                        if (!bucket) break;
+                        let nextEdge = null;
+                        for (const cand of bucket) {
+                            if (!cand.used) {
+                                nextEdge = cand;
+                                break;
+                            }
+                        }
+                        if (!nextEdge) break;
+                        nextEdge.used = true;
+                        const lastPt = poly[poly.length - 1];
+                        const prevPt = poly[poly.length - 2];
+                        const dx1 = Math.sign(lastPt.x - prevPt.x);
+                        const dy1 = Math.sign(lastPt.y - prevPt.y);
+                        const dx2 = Math.sign(nextEdge.x2 - nextEdge.x1);
+                        const dy2 = Math.sign(nextEdge.y2 - nextEdge.y1);
+
+                        // Jika arah sama, lanjutkan titik akhir; jika berbelok, tambah bucu baru
+                        if (dx1 === dx2 && dy1 === dy2) {
+                            lastPt.x = nextEdge.x2;
+                            lastPt.y = nextEdge.y2;
+                        } else {
+                            poly.push({ x: nextEdge.x2, y: nextEdge.y2 });
+                        }
+
+                        curX = nextEdge.x2;
+                        curY = nextEdge.y2;
+                        if (curX === poly[0].x && curY === poly[0].y) {
+                            // Buang titik akhir yang sama dengan titik awal
+                            poly.pop();
+                            break;
+                        }
+                    }
+
+                    // Buang titik kolinear pada sambungan penutup gelung
+                    if (poly.length >= 3) {
+                        const first = poly[0];
+                        const last = poly[poly.length - 1];
+                        const prev = poly[poly.length - 2];
+                        if (
+                            Math.sign(first.x - last.x) === Math.sign(last.x - prev.x) &&
+                            Math.sign(first.y - last.y) === Math.sign(last.y - prev.y)
+                        ) {
+                            poly.pop();
+                        }
+                        if (poly.length >= 3) {
+                            loops.push(poly);
+                        }
+                    }
+                }
+            }
+
+            if (!loops.length) return null;
+
+            // Tapis gelung mikro (< 2px bounding span) untuk elak noise anti-aliasing
+            const filteredLoops = loops.filter(pts => {
+                let lx0 = Infinity, ly0 = Infinity, lx1 = -Infinity, ly1 = -Infinity;
+                for (const p of pts) {
+                    if (p.x < lx0) lx0 = p.x;
+                    if (p.y < ly0) ly0 = p.y;
+                    if (p.x > lx1) lx1 = p.x;
+                    if (p.y > ly1) ly1 = p.y;
+                }
+                return (lx1 - lx0) >= 2 || (ly1 - ly0) >= 2;
+            });
+
+            if (!filteredLoops.length) return null;
+
+            // Subsample langkah 2px pada gelung panjang untuk melicinkan tangga piksel & mengecilkan saiz fail STL
+            const dParts = [];
+            for (const pts of filteredLoops) {
+                const smoothPts = [];
+                for (let i = 0; i < pts.length; i++) {
+                    const p = pts[i];
+                    if (i === 0 || i === pts.length - 1 || i % 2 === 0) {
+                        smoothPts.push(p);
+                    }
+                }
+                if (smoothPts.length < 3) continue;
+                dParts.push(`M ${smoothPts[0].x.toFixed(2)} ${smoothPts[0].y.toFixed(2)}`);
+                for (let i = 1; i < smoothPts.length; i++) {
+                    dParts.push(`L ${smoothPts[i].x.toFixed(2)} ${smoothPts[i].y.toFixed(2)}`);
+                }
+                dParts.push('Z');
+            }
+
+            if (!dParts.length) return null;
+
+            const pad = 8;
+            return {
+                pathData: dParts.join(' '),
+                viewBox: {
+                    x: Math.max(0, minX - pad),
+                    y: Math.max(0, minY - pad),
+                    width: Math.max(80, (maxX - minX) + pad * 2),
+                    height: Math.max(60, (maxY - minY) + pad * 2)
+                }
+            };
+        }
+
+        async function buildVectorData(rawText) {
+            const text = (rawText || '').trim() || 'سلامت داتڠ';
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                const offscreen = renderShapedArabicToOffscreenCanvas(
+                    text,
+                    state.fontFamily,
+                    state.isBold,
+                    state.extraStroke
+                );
+                const traced = traceAlphaBitmapToSvgPath(offscreen);
+                if (traced && traced.pathData) {
+                    return {
+                        pathData: traced.pathData,
+                        viewBox: traced.viewBox,
+                        text
+                    };
+                }
+            } catch (err) {
+                console.warn('Shaped canvas contour tracing fallback triggered:', err);
+            }
+
             const estWidth = Math.max(240, Array.from(text).length * 46);
             const fallbackPath = `M 20.00 35.00 L ${(estWidth - 20).toFixed(2)} 35.00 L ${(estWidth - 20).toFixed(2)} 135.00 L 20.00 135.00 Z`;
             return {
