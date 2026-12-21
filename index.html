@@ -368,7 +368,7 @@
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <span class="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                Tetapan Baris (Harakat) Arab:
+                                Tetapan Baris, Harakat &amp; Hamzah Arab:
                             </span>
                             <button type="button" onclick="stripHarakatFromArab()" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-200/80 hover:bg-amber-300 dark:bg-amber-900/60 dark:hover:bg-amber-800 text-amber-950 dark:text-amber-200 transition-colors" title="Buang semua tanda baris">
                                 Buang Baris
@@ -407,7 +407,36 @@
                                 <span class="harakat-glyph">&#9676;&#x064C;</span>
                                 <span class="harakat-sublabel">Dhammatain</span>
                             </button>
+                            <button type="button" onclick="insertAtCursor('arab-output', '\u0653')" class="harakat-tile-btn" title="Maddah di atas (tanda pemanjangan) ">
+                                <span class="harakat-glyph">&#9676;&#x0653;</span>
+                                <span class="harakat-sublabel">Maddah</span>
+                            </button>
+                            <button type="button" onclick="insertAtCursor('arab-output', '\u0654')" class="harakat-tile-btn" title="Hamzah di atas (tanda gabungan)">
+                                <span class="harakat-glyph">&#9676;&#x0654;</span>
+                                <span class="harakat-sublabel">Hamzah atas</span>
+                            </button>
+                            <button type="button" onclick="insertAtCursor('arab-output', '\u0655')" class="harakat-tile-btn" title="Hamzah di bawah (tanda gabungan)">
+                                <span class="harakat-glyph">&#9676;&#x0655;</span>
+                                <span class="harakat-sublabel">Hamzah bawah</span>
+                            </button>
+                            <button type="button" onclick="insertAtCursor('arab-output', '\u0670')" class="harakat-tile-btn" title="Alif kecil di atas (dagger alif)">
+                                <span class="harakat-glyph">&#9676;&#x0670;</span>
+                                <span class="harakat-sublabel">Alif kecil</span>
+                            </button>
                         </div>
+                        <div class="mt-3 pt-3 border-t border-amber-200 dark:border-amber-800/60">
+                            <p class="text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-2">Pilihan huruf Hamzah &amp; Alif (huruf lengkap):</p>
+                            <div class="flex flex-wrap items-center gap-2" dir="rtl">
+                                <button type="button" onclick="insertAtCursor('arab-output', 'ء')" class="jawi-tile-btn" title="Hamzah berdiri sendiri">ء<span class="harakat-sublabel">ء</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'أ')" class="jawi-tile-btn" title="Alif hamzah atas">أ<span class="harakat-sublabel">أ</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'إ')" class="jawi-tile-btn" title="Alif hamzah bawah">إ<span class="harakat-sublabel">إ</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'ؤ')" class="jawi-tile-btn" title="Wau hamzah">ؤ<span class="harakat-sublabel">ؤ</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'ئ')" class="jawi-tile-btn" title="Ya hamzah">ئ<span class="harakat-sublabel">ئ</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'آ')" class="jawi-tile-btn" title="Alif maddah">آ<span class="harakat-sublabel">آ</span></button>
+                                <button type="button" onclick="insertAtCursor('arab-output', 'ٱ')" class="jawi-tile-btn" title="Alif waslah">ٱ<span class="harakat-sublabel">ٱ</span></button>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-[10px] leading-relaxed text-amber-800 dark:text-amber-300">Petua: letakkan kursor selepas huruf sebelum memilih tanda gabungan. Hamzah atas/bawah dan maddah ialah tanda gabungan; pilihan huruf Hamzah &amp; Alif pula memasukkan huruf lengkap.</p>
                     </div>
                 </div>
 
