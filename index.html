@@ -521,16 +521,6 @@
                         </div>
                     </div>
 
-                    <!-- 2b. Saiz Tulisan -->
-                    <div class="lg:col-span-2">
-                        <label for="text-size" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Saiz tulisan (pt)</label>
-                        <div class="flex items-center gap-2">
-                            <select id="text-size" class="w-28 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="32">32</option><option value="36" selected>36</option><option value="40">40</option><option value="44">44</option><option value="48">48</option><option value="54">54</option><option value="60">60</option><option value="66">66</option><option value="72">72</option><option value="80">80</option><option value="88">88</option><option value="96">96</option><option value="120">120</option><option value="144">144</option><option value="180">180</option><option value="240">240</option><option value="300">300</option></select>
-                            <span class="text-xs text-slate-500">pt</span>
-                        </div>
-                        <p class="mt-1 text-[10px] text-slate-500">Pilih saiz seperti Microsoft Office. Saiz ini digunakan secara konsisten pada pratonton dan eksport.</p>
-                    </div>
-
                     <!-- 3. Warna Tulisan -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
@@ -768,7 +758,7 @@
             fontFamily: 'Amiri',
             nozzleMm: 0.4, // Profil lalai Nozzle 0.4 mm FDM
             isBold: false,
-            textSize: 36, // saiz tulisan dalam point (2-300 pt)
+            textSize: 300, // saiz tetap 300 pt; tiada kawalan saiz pada UI
             textColor: '#0f172a',
             hasBackground: false,
             bgColor: '#ffffff',
@@ -1373,7 +1363,7 @@
             // Gunakan shaping Arab asli pelayar (Unicode/OpenType). Jangan tukar ke
             // Presentation Forms secara manual kerana ia memutuskan ligatur dan harakat.
             const scale = 2; // supersampling 2x: lebih pantas, masih tajam: kontur lebih rapat dan lengkung lebih licin
-            const fontSize = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * scale;
+            const fontSize = Math.max(2, Math.min(300, Number(state.textSize) || 300)) * 4 * scale;
             const fontWeight = isBold ? '700' : '400';
             const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
             const measureCanvas = document.createElement('canvas');
@@ -1581,7 +1571,7 @@
             if (cacheKey === vectorCacheKey && vectorCacheValue) return vectorCacheValue;
             try {
                 const weight = state.isBold ? '700' : '400';
-                const size = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * 2;
+                const size = Math.max(2, Math.min(300, Number(state.textSize) || 300)) * 4 * 2;
                 if (document.fonts) {
                     try { await document.fonts.load(`${weight} ${size}px \"${state.fontFamily}\"`); } catch (fontErr) { console.warn('Font load warning:', fontErr); }
                     await document.fonts.ready;
@@ -1629,7 +1619,11 @@
                 const visualSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="1200" height="${Math.max(240, Math.round(1200*(height+pad*2)/(width+pad*2)))}" shape-rendering="geometricPrecision">${bg}<path d="${vecData.pathData}" fill="${state.textColor}" fill-rule="evenodd"/></svg>`;
                 state.currentSvgMarkup = visualSvgMarkup;
                 const container = document.getElementById('svg-preview-container');
-                if (container) container.innerHTML = state.currentSvgMarkup;
+                if (container) {
+                    container.innerHTML = state.currentSvgMarkup;
+                    const previewSvg = container.querySelector('svg');
+                    if (previewSvg) { previewSvg.style.width = '100%'; previewSvg.style.height = '100%'; previewSvg.style.maxWidth = '100%'; previewSvg.style.maxHeight = '100%'; previewSvg.style.objectFit = 'contain'; }
+                }
             } catch (err) {
                 console.error('Error rendering 2D preview:', err);
                 state.currentSvgPathData = '';
@@ -1682,6 +1676,7 @@
                 camera3D.aspect = w / h;
                 camera3D.updateProjectionMatrix();
                 renderer3D.setSize(w, h);
+                if (window.__renderJawi3D) window.__renderJawi3D();
             });
             // Render mengikut keperluan sahaja. Gelung requestAnimationFrame
             // berterusan sebelum ini menggunakan CPU walaupun pengguna tidak berinteraksi.
@@ -1828,23 +1823,19 @@
                 const svgBlob = new Blob([state.currentSvgMarkup], { type: 'image/svg+xml;charset=utf-8' });
                 const url = URL.createObjectURL(svgBlob);
                 const img = new Image();
-                img.onload = () => {
+                try {
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = () => reject(new Error('Imej SVG gagal diproses untuk PNG.'));
+                        img.src = url;
+                    });
                     ctx.drawImage(img, 0, 0, pxWidth, pxHeight);
+                    const pngBlob = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Pelayar gagal menghasilkan PNG.')), 'image/png', 1.0));
+                    triggerBlobDownload(pngBlob, `jawi-arab-${state.activeTarget}-hd.png`);
+                    showToast('Fail PNG resolusi tinggi berjaya dimuat turun!', 'success');
+                } finally {
                     URL.revokeObjectURL(url);
-                    canvas.toBlob((pngBlob) => {
-                        if (!pngBlob) {
-                            showToast('Gagal menjana fail PNG.', 'error');
-                            return;
-                        }
-                        triggerBlobDownload(pngBlob, `jawi-arab-${state.activeTarget}-hd.png`);
-                        showToast('Fail PNG resolusi tinggi berjaya dimuat turun!', 'success');
-                    }, 'image/png', 1.0);
-                };
-                img.onerror = () => {
-                    URL.revokeObjectURL(url);
-                    showToast('Ralat ketika merender imej PNG.', 'error');
-                };
-                img.src = url;
+                }
             } catch (err) {
                 console.error('Export PNG error:', err);
                 showToast('Ralat semasa mengeksport PNG.', 'error');
@@ -2097,11 +2088,6 @@
             showToast(`Profil Nozzle ${state.nozzleMm} mm aktif untuk eksport SVG/STL.`, 'info');
         });
 
-        document.getElementById('text-size').addEventListener('change', (e) => {
-            state.textSize = Math.max(8, Math.min(300, parseInt(e.target.value, 10) || 36));
-            refreshStudioPreviews();
-        });
-
         document.getElementById('btn-bold').addEventListener('click', (e) => {
             state.isBold = !state.isBold;
             const btn = e.currentTarget;
@@ -2152,12 +2138,6 @@
             update3DPreview();
         });
 
-        document.getElementById('model-width').addEventListener('input', (e) => {
-            state.modelWidth = parseFloat(e.target.value) || 100;
-            document.getElementById('scale-val').textContent = `${state.modelWidth} mm`;
-            update3DPreview();
-        });
-
         document.getElementById('btn-reset-cam').addEventListener('click', reset3DCamera);
         document.getElementById('btn-dl-png').addEventListener('click', exportPNG);
         document.getElementById('btn-dl-svg').addEventListener('click', exportSVGForBambuStudio);
@@ -2167,8 +2147,14 @@
         // 9. INISIALISASI AWAL
         // =========================================================================
         window.addEventListener('DOMContentLoaded', () => {
-            init3DScene();
             applyFontFamilyClass(state.fontFamily);
+            try {
+                init3DScene();
+            } catch (err) {
+                console.error('3D renderer tidak dapat dimulakan:', err);
+                const host = document.getElementById('canvas-3d-container');
+                if (host) host.insertAdjacentHTML('beforeend', '<div class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-amber-200">Pratonton 3D tidak disokong oleh pelayar/peranti ini. Eksport SVG dan PNG masih boleh digunakan.</div>');
+            }
             refreshStudioPreviews();
         });
     </script>
