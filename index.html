@@ -1377,7 +1377,7 @@
         function renderShapedArabicToOffscreenCanvas(text, fontFamily, isBold, extraStroke) {
             // Gunakan shaping Arab asli pelayar (Unicode/OpenType). Jangan tukar ke
             // Presentation Forms secara manual kerana ia memutuskan ligatur dan harakat.
-            const scale = 2; // supersampling 2x: lebih ringan, masih antialias
+            const scale = 3; // supersampling 3x: kontur lebih rapat dan lengkung lebih licin
             const fontSize = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * scale;
             const fontWeight = isBold ? '700' : '400';
             const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
@@ -1426,7 +1426,7 @@
                 const rowOff = y * w;
                 for (let x = 0; x < w; x++) {
                     const alpha = imgData[(rowOff + x) * 4 + 3];
-                    if (alpha >= 96) {
+                    if (alpha >= 72) {
                         mask[rowOff + x] = 1;
                         if (x < minX) minX = x;
                         if (y < minY) minY = y;
@@ -1784,14 +1784,26 @@
         // 7. FUNGSI EKSPORT (PNG ULTRA HD, SVG FDM SMOOTH, STL RINGAN BERKUALITI)
         // =========================================================================
         function triggerBlobDownload(blob, filename) {
+            if (!(blob instanceof Blob) || blob.size === 0) {
+                throw new Error('Fail eksport kosong atau tidak sah.');
+            }
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             link.download = filename;
+            link.style.display = 'none';
+            link.rel = 'noopener';
             document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            try {
+                link.click();
+            } finally {
+                // Sesetengah pelayar memerlukan URL kekal hidup seketika selepas click.
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    link.remove();
+                }, 10000);
+            }
+            return true;
         }
 
         async function exportPNG() {
@@ -1805,8 +1817,8 @@
                 const canvas = document.getElementById('export-png-canvas');
                 const { width, height } = state.currentSvgViewBox;
                 const exportScale = 4;
-                const pxWidth = Math.max(1200, Math.round(width * exportScale));
-                const pxHeight = Math.max(480, Math.round(height * exportScale));
+                const pxWidth = Math.min(12000, Math.max(1200, Math.round(width * exportScale)));
+                const pxHeight = Math.min(12000, Math.max(480, Math.round(height * exportScale)));
                 canvas.width = pxWidth;
                 canvas.height = pxHeight;
                 const ctx = canvas.getContext('2d');
@@ -1847,30 +1859,27 @@
             try {
                 clearTimeout(previewDebounceTimer);
                 await render2DPreview();
-                if (!state.currentSvgPathData) {
-                    showToast('Tiada path vektor SVG untuk dimuat turun.', 'error');
-                    return;
+                const pathData = state.currentSvgPathData;
+                const vb = state.currentSvgViewBox;
+                if (!pathData || !vb || ![vb.x, vb.y, vb.width, vb.height].every(Number.isFinite) ||
+                    vb.width <= 0 || vb.height <= 0) {
+                    throw new Error('Tiada kontur SVG yang sah. Sila tunggu pratonton siap dan cuba lagi.');
                 }
-                const { x, y, width, height } = state.currentSvgViewBox;
-                const scaleFactor = state.modelWidth / Math.max(10, width);
-                const mmWidth = Number(state.modelWidth).toFixed(2);
-                const mmHeight = (height * scaleFactor).toFixed(2);
-                // Kontur path sudah merangkumi ketebalan tambahan daripada proses tracing canvas.
-                const strokeAttr = '';
-                const bambuSvg = [
-                    `<?xml version="1.0" encoding="UTF-8" standalone="no"?>`,
-                    `<svg xmlns="http://www.w3.org/2000/svg" width="${mmWidth}mm" height="${mmHeight}mm" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}" shape-rendering="geometricPrecision">`,
-                    `  <g id="BambuStudio_Nozzle${state.nozzleMm}_Vector_Layer">`,
-                    `    <path d="${state.currentSvgPathData}" fill="${state.textColor}" fill-rule="evenodd" ${strokeAttr} />`,
-                    `  </g>`,
-                    `</svg>`
-                ].join('\\n');
-                const blob = new Blob([bambuSvg], { type: 'image/svg+xml;charset=utf-8' });
-                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}-nozzle${state.nozzleMm}.svg`);
-                showToast(`Fail SVG (Nozzle ${state.nozzleMm}mm • Bambu Studio Ready) berjaya dimuat turun!`, 'success');
+
+                const modelWidth = Math.max(1, Number(state.modelWidth) || 100);
+                const modelHeight = modelWidth * vb.height / vb.width;
+                const safeColor = /^#[0-9a-f]{3,8}$/i.test(state.textColor) ? state.textColor : '#000000';
+                const svg = `<?xml version="1.0" encoding="UTF-8"?>\\n` +
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="${modelWidth.toFixed(3)}mm" height="${modelHeight.toFixed(3)}mm" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" version="1.1">\\n` +
+                    `<title>Jawi Arabic Studio - ${state.activeTarget}</title>\\n` +
+                    `<path d="${pathData}" fill="${safeColor}" fill-rule="evenodd" stroke="none"/>\\n` +
+                    `</svg>`;
+                const blob = new Blob([new TextEncoder().encode(svg)], { type: 'image/svg+xml;charset=utf-8' });
+                triggerBlobDownload(blob, `jawi-arab-${state.activeTarget}-nozzle-${state.nozzleMm}.svg`);
+                showToast('SVG berjaya dijana. Jika muat turun disekat, benarkan muat turun untuk laman ini.', 'success');
             } catch (err) {
                 console.error('Export SVG error:', err);
-                showToast('Ralat semasa mengeksport SVG.', 'error');
+                showToast(err.message || 'Ralat semasa mengeksport SVG.', 'error');
             }
         }
 
@@ -1889,11 +1898,16 @@
                 }
                 const exporter = new THREE.STLExporter();
                 const stlBinary = exporter.parse(exportGroup, { binary: true });
-                const blob = stlBinary instanceof DataView
-                    ? new Blob([stlBinary.buffer], { type: 'application/octet-stream' })
-                    : new Blob([stlBinary], { type: 'application/octet-stream' });
-                triggerBlobDownload(blob, `bambu-studio-${state.activeTarget}-${state.extrudeDepth}mm-ringan.stl`);
-                showToast('Fail STL ringan & berkualiti FDM berjaya dimuat turun!', 'success');
+                let stlPart = stlBinary;
+                if (stlBinary instanceof DataView) {
+                    stlPart = stlBinary.buffer.slice(stlBinary.byteOffset, stlBinary.byteOffset + stlBinary.byteLength);
+                } else if (ArrayBuffer.isView(stlBinary)) {
+                    stlPart = stlBinary.buffer.slice(stlBinary.byteOffset, stlBinary.byteOffset + stlBinary.byteLength);
+                }
+                const blob = new Blob([stlPart], { type: 'application/octet-stream' });
+                triggerBlobDownload(blob, `jawi-arab-${state.activeTarget}-${state.extrudeDepth}mm.stl`);
+                exportGroup.traverse(node => { if (node.geometry) node.geometry.dispose(); });
+                showToast('STL berjaya dijana. Sila semak mesh dalam slicer sebelum cetakan.', 'success');
             } catch (err) {
                 console.error('Export STL error:', err);
                 showToast('Ralat semasa mengeksport STL.', 'error');
