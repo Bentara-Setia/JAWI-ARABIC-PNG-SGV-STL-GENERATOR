@@ -519,6 +519,13 @@
                         </div>
                     </div>
 
+                    <!-- 2b. Saiz Tulisan -->
+                    <div class="lg:col-span-2">
+                        <label for="text-size" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Saiz Tulisan <span id="text-size-val" class="text-emerald-600 font-bold">100%</span></label>
+                        <input type="range" id="text-size" min="50" max="200" step="5" value="100" class="w-full accent-emerald-600 cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500"><span>Kecil 50%</span><span>Biasa 100%</span><span>Besar 200%</span></div>
+                    </div>
+
                     <!-- 3. Warna Tulisan -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
@@ -763,6 +770,7 @@
             fontFamily: 'Amiri',
             nozzleMm: 0.4, // Profil lalai Nozzle 0.4 mm FDM
             isBold: false,
+            textSize: 100, // peratus saiz relatif tulisan (50-200%)
             textColor: '#0f172a',
             hasBackground: false,
             bgColor: '#ffffff',
@@ -1366,7 +1374,7 @@
         function renderShapedArabicToOffscreenCanvas(text, fontFamily, isBold, extraStroke) {
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
-            const fontSize = 180;
+            const fontSize = 180 * (state.textSize / 100);
             const fontWeight = isBold ? '700' : '400';
             const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
             ctx.font = fontSpec;
@@ -1565,7 +1573,10 @@
         async function buildVectorData(rawText) {
             const text = (rawText || '').trim() || 'سلامت داتڠ';
             try {
-                if (document.fonts && document.fonts.ready) {
+                const weight = state.isBold ? '700' : '400';
+                const size = 180 * (state.textSize / 100);
+                if (document.fonts) {
+                    try { await document.fonts.load(`${weight} ${size}px \"${state.fontFamily}\"`); } catch (fontErr) { console.warn('Font load warning:', fontErr); }
                     await document.fonts.ready;
                 }
                 const offscreen = renderShapedArabicToOffscreenCanvas(
@@ -1586,13 +1597,7 @@
                 console.warn('Shaped canvas contour tracing fallback triggered:', err);
             }
 
-            const estWidth = Math.max(240, Array.from(text).length * 46);
-            const fallbackPath = `M 20.00 35.00 L ${(estWidth - 20).toFixed(2)} 35.00 L ${(estWidth - 20).toFixed(2)} 135.00 L 20.00 135.00 Z`;
-            return {
-                pathData: fallbackPath,
-                viewBox: { x: 0, y: 0, width: estWidth, height: 170 },
-                text
-            };
+            throw new Error('Tidak dapat membentuk kontur fon sebenar. Semak sambungan internet/fon dan cuba lagi.');
         }
 
         // =========================================================================
@@ -1605,24 +1610,19 @@
                 const vecData = await buildVectorData(text);
                 state.currentSvgPathData = vecData.pathData;
                 state.currentSvgViewBox = vecData.viewBox;
-                const strokeAttr = state.extraStroke > 0
-                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"`
-                    : '';
-                const safeFontCss = `'${state.fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
-                const fontWeightCss = state.isBold ? '700' : '400';
-                const visualSvgMarkup = `
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" class="max-w-full max-h-[220px] w-auto h-auto select-none">
-                        ${state.hasBackground ? `<rect x="0" y="0" width="1200" height="320" fill="${state.bgColor}" />` : ''}
-                        <text x="600" y="195" text-anchor="middle" direction="rtl" font-family="${safeFontCss}" font-size="136" font-weight="${fontWeightCss}" fill="${state.textColor}" ${strokeAttr}>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>
-                    </svg>
-                `;
-                state.currentSvgMarkup = visualSvgMarkup.trim();
+                const { x, y, width, height } = vecData.viewBox;
+                const pad = Math.max(4, state.extraStroke * 1.5);
+                const vb = `${(x-pad).toFixed(2)} ${(y-pad).toFixed(2)} ${(width+pad*2).toFixed(2)} ${(height+pad*2).toFixed(2)}`;
+                const bg = state.hasBackground ? `<rect x="${(x-pad).toFixed(2)}" y="${(y-pad).toFixed(2)}" width="${(width+pad*2).toFixed(2)}" height="${(height+pad*2).toFixed(2)}" fill="${state.bgColor}"/>` : '';
+                const visualSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="1200" height="${Math.max(240, Math.round(1200*(height+pad*2)/(width+pad*2)))}" shape-rendering="geometricPrecision">${bg}<path d="${vecData.pathData}" fill="${state.textColor}" fill-rule="evenodd"/></svg>`;
+                state.currentSvgMarkup = visualSvgMarkup;
                 const container = document.getElementById('svg-preview-container');
-                if (container) {
-                    container.innerHTML = state.currentSvgMarkup;
-                }
+                if (container) container.innerHTML = state.currentSvgMarkup;
             } catch (err) {
                 console.error('Error rendering 2D preview:', err);
+                state.currentSvgPathData = '';
+                state.currentSvgMarkup = '';
+                showToast(err.message || 'Tidak dapat membina bentuk tulisan. Semak fon dan cuba lagi.', 'error');
             }
         }
 
@@ -1695,7 +1695,7 @@
             const cleanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}"><path d="${state.currentSvgPathData}" /></svg>`;
             const loader = new THREE.SVGLoader();
             const parsed = loader.parse(cleanSvg);
-            const targetWidthMm = state.modelWidth;
+            const targetWidthMm = state.modelWidth * (state.textSize / 100);
             const safeWidth = Math.max(10, width);
             const scaleFactor = targetWidthMm / safeWidth;
             const meshConfig = getNozzleMeshSegments(state.nozzleMm);
@@ -1768,8 +1768,9 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function exportPNG() {
+        async function exportPNG() {
             try {
+                await render2DPreview();
                 if (!state.currentSvgMarkup) {
                     showToast('Tiada teks untuk dieksport ke PNG.', 'error');
                     return;
@@ -1815,24 +1816,24 @@
             }
         }
 
-        function exportSVGForBambuStudio() {
+        async function exportSVGForBambuStudio() {
             try {
+                await render2DPreview();
                 if (!state.currentSvgPathData) {
                     showToast('Tiada path vektor SVG untuk dimuat turun.', 'error');
                     return;
                 }
                 const { x, y, width, height } = state.currentSvgViewBox;
                 const scaleFactor = state.modelWidth / Math.max(10, width);
-                const mmWidth = state.modelWidth.toFixed(2);
+                const mmWidth = (state.modelWidth * (state.textSize / 100)).toFixed(2);
                 const mmHeight = (height * scaleFactor).toFixed(2);
-                const strokeAttr = state.extraStroke > 0
-                    ? `stroke="${state.textColor}" stroke-width="${(state.extraStroke * 1.4).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"`
-                    : '';
+                // Kontur path sudah merangkumi ketebalan tambahan daripada proses tracing canvas.
+                const strokeAttr = '';
                 const bambuSvg = [
                     `<?xml version="1.0" encoding="UTF-8" standalone="no"?>`,
                     `<svg xmlns="http://www.w3.org/2000/svg" width="${mmWidth}mm" height="${mmHeight}mm" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}" shape-rendering="geometricPrecision">`,
                     `  <g id="BambuStudio_Nozzle${state.nozzleMm}_Vector_Layer">`,
-                    `    <path d="${state.currentSvgPathData}" fill="${state.textColor}" fill-rule="nonzero" ${strokeAttr} />`,
+                    `    <path d="${state.currentSvgPathData}" fill="${state.textColor}" fill-rule="evenodd" ${strokeAttr} />`,
                     `  </g>`,
                     `</svg>`
                 ].join('\n');
@@ -1845,8 +1846,9 @@
             }
         }
 
-        function exportSTLForBambuStudio() {
+        async function exportSTLForBambuStudio() {
             try {
+                await render2DPreview();
                 if (!window.THREE || !window.THREE.STLExporter) {
                     showToast('Enjin eksport STL tidak tersedia.', 'error');
                     return;
@@ -2046,6 +2048,12 @@
             updateNozzleBadge();
             update3DPreview();
             showToast(`Profil Nozzle ${state.nozzleMm} mm aktif untuk eksport SVG/STL.`, 'info');
+        });
+
+        document.getElementById('text-size').addEventListener('input', (e) => {
+            state.textSize = parseInt(e.target.value, 10) || 100;
+            document.getElementById('text-size-val').textContent = `${state.textSize}%`;
+            refreshStudioPreviews();
         });
 
         document.getElementById('btn-bold').addEventListener('click', (e) => {
