@@ -1377,7 +1377,7 @@
         function renderShapedArabicToOffscreenCanvas(text, fontFamily, isBold, extraStroke) {
             // Gunakan shaping Arab asli pelayar (Unicode/OpenType). Jangan tukar ke
             // Presentation Forms secara manual kerana ia memutuskan ligatur dan harakat.
-            const scale = 3; // supersampling untuk kontur lebih halus
+            const scale = 2; // supersampling 2x: lebih ringan, masih antialias
             const fontSize = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * scale;
             const fontWeight = isBold ? '700' : '400';
             const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
@@ -1578,8 +1578,12 @@
             };
         }
 
+        let vectorCacheKey = '';
+        let vectorCacheValue = null;
         async function buildVectorData(rawText) {
             const text = (rawText || '').trim() || 'سلامت داتڠ';
+            const cacheKey = [text, state.fontFamily, state.isBold, state.extraStroke, state.textSize].join('|');
+            if (cacheKey === vectorCacheKey && vectorCacheValue) return vectorCacheValue;
             try {
                 const weight = state.isBold ? '700' : '400';
                 const size = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * 3;
@@ -1595,11 +1599,13 @@
                 );
                 const traced = traceAlphaBitmapToSvgPath(offscreen);
                 if (traced && traced.pathData) {
-                    return {
+                    vectorCacheKey = cacheKey;
+                    vectorCacheValue = {
                         pathData: traced.pathData,
                         viewBox: traced.viewBox,
                         text
                     };
+                    return vectorCacheValue;
                 }
             } catch (err) {
                 console.warn('Shaped canvas contour tracing fallback triggered:', err);
@@ -1679,12 +1685,17 @@
                 camera3D.updateProjectionMatrix();
                 renderer3D.setSize(w, h);
             });
-            function animate() {
-                requestAnimationFrame(animate);
-                if (controls3D) controls3D.update();
-                renderer3D.render(scene3D, camera3D);
+            // Render mengikut keperluan sahaja. Gelung requestAnimationFrame
+            // berterusan sebelum ini menggunakan CPU walaupun pengguna tidak berinteraksi.
+            const renderOnce = () => {
+                if (renderer3D && scene3D && camera3D) renderer3D.render(scene3D, camera3D);
+            };
+            if (controls3D) {
+                controls3D.enableDamping = false;
+                controls3D.addEventListener('change', renderOnce);
             }
-            animate();
+            renderOnce();
+            window.__renderJawi3D = renderOnce;
         }
 
         function reset3DCamera() {
@@ -1692,6 +1703,7 @@
             camera3D.position.set(0, 0, 140);
             controls3D.target.set(0, 0, 0);
             controls3D.update();
+            if (window.__renderJawi3D) window.__renderJawi3D();
         }
 
         function buildExtruded3DGroup() {
@@ -1751,12 +1763,18 @@
             try {
                 while (modelGroup3D.children.length > 0) {
                     const child = modelGroup3D.children[0];
-                    if (child.geometry) child.geometry.dispose();
-                    if (child.material) child.material.dispose();
+                    child.traverse((node) => {
+                        if (node.geometry) node.geometry.dispose();
+                        if (node.material) {
+                            if (Array.isArray(node.material)) node.material.forEach(m => m.dispose());
+                            else node.material.dispose();
+                        }
+                    });
                     modelGroup3D.remove(child);
                 }
                 const newModel = buildExtruded3DGroup();
                 modelGroup3D.add(newModel);
+                if (window.__renderJawi3D) window.__renderJawi3D();
             } catch (err) {
                 console.error('Error updating 3D preview:', err);
             }
@@ -1778,6 +1796,7 @@
 
         async function exportPNG() {
             try {
+                clearTimeout(previewDebounceTimer);
                 await render2DPreview();
                 if (!state.currentSvgMarkup) {
                     showToast('Tiada teks untuk dieksport ke PNG.', 'error');
@@ -1785,7 +1804,7 @@
                 }
                 const canvas = document.getElementById('export-png-canvas');
                 const { width, height } = state.currentSvgViewBox;
-                const exportScale = 6;
+                const exportScale = 4;
                 const pxWidth = Math.max(1200, Math.round(width * exportScale));
                 const pxHeight = Math.max(480, Math.round(height * exportScale));
                 canvas.width = pxWidth;
@@ -1826,6 +1845,7 @@
 
         async function exportSVGForBambuStudio() {
             try {
+                clearTimeout(previewDebounceTimer);
                 await render2DPreview();
                 if (!state.currentSvgPathData) {
                     showToast('Tiada path vektor SVG untuk dimuat turun.', 'error');
@@ -1856,6 +1876,7 @@
 
         async function exportSTLForBambuStudio() {
             try {
+                clearTimeout(previewDebounceTimer);
                 await render2DPreview();
                 if (!window.THREE || !window.THREE.STLExporter) {
                     showToast('Enjin eksport STL tidak tersedia.', 'error');
@@ -1882,11 +1903,19 @@
         // =========================================================================
         // 8. KAWALAN UI & EVENT LISTENERS
         // =========================================================================
-        async function refreshStudioPreviews() {
+        let previewDebounceTimer = null;
+        let previewBuildToken = 0;
+        function refreshStudioPreviews() {
             updateCharCounts();
             updateNozzleBadge();
-            await render2DPreview();
-            update3DPreview();
+            clearTimeout(previewDebounceTimer);
+            const token = ++previewBuildToken;
+            previewDebounceTimer = setTimeout(async () => {
+                // Jangan bina kontur/mesh bagi setiap ketukan papan kekunci.
+                await render2DPreview();
+                if (token !== previewBuildToken) return;
+                update3DPreview();
+            }, 220);
         }
 
         function setActiveTarget(target) {
