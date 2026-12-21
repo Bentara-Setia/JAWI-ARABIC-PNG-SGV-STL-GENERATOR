@@ -304,6 +304,7 @@
                             class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-3xl sm:text-4xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-right font-amiri bg-white dark:bg-slate-950"
                             placeholder="توليسن جاوي...">سلامت داتڠ</textarea>
                     </div>
+                    <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Boleh taip atau tampal tulisan Jawi secara manual di ruangan ini. Gunakan papan huruf di bawah untuk menyisip aksara pada kedudukan kursor.</p>
 
                     <!-- Panel Suntingan Huruf Jawi yang Jelas & Mesra Pengguna -->
                     <div class="mt-3.5 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60">
@@ -362,6 +363,7 @@
                             class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-3xl sm:text-4xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all text-right font-amiri bg-white dark:bg-slate-950"
                             placeholder="الترجمة العربية...">أَهْلًا وَسَهْلًا</textarea>
                     </div>
+                    <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Boleh taip atau tampal tulisan Arab secara manual di ruangan ini. Papan huruf dan harakat di bawah membantu memasukkan aksara khas.</p>
 
                     <!-- Panel Baris (Harakat) yang Jelas, Kontras Tinggi & Berlabel -->
                     <div class="mt-3.5 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/25 border border-amber-300/80 dark:border-amber-800/60">
@@ -523,10 +525,10 @@
                     <div class="lg:col-span-2">
                         <label for="text-size" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Saiz tulisan (pt)</label>
                         <div class="flex items-center gap-2">
-                            <input type="number" id="text-size" min="2" max="300" step="1" value="36" inputmode="numeric" class="w-28 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold">
-                            <span class="text-xs text-slate-500">2–300 pt</span>
+                            <select id="text-size" class="w-28 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="32">32</option><option value="36" selected>36</option><option value="40">40</option><option value="44">44</option><option value="48">48</option><option value="54">54</option><option value="60">60</option><option value="66">66</option><option value="72">72</option><option value="80">80</option><option value="88">88</option><option value="96">96</option><option value="120">120</option><option value="144">144</option><option value="180">180</option><option value="240">240</option><option value="300">300</option></select>
+                            <span class="text-xs text-slate-500">pt</span>
                         </div>
-                        <p class="mt-1 text-[10px] text-slate-500">Saiz angka seperti pemproses kata. Saiz fizikal eksport SVG/STL ditentukan oleh Lebar Model (mm).</p>
+                        <p class="mt-1 text-[10px] text-slate-500">Pilih saiz seperti Microsoft Office. Saiz ini digunakan secara konsisten pada pratonton dan eksport.</p>
                     </div>
 
                     <!-- 3. Warna Tulisan -->
@@ -577,13 +579,6 @@
                             <span id="depth-val" class="text-emerald-600 font-bold">5 mm</span>
                         </div>
                         <input type="range" id="extrude-depth" min="1" max="25" step="1" value="5" class="w-full accent-emerald-600 cursor-pointer">
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-xs font-medium mb-1">
-                            <span>Saiz Model 3D / SVG (Skala Lebar)</span>
-                            <span id="scale-val" class="text-emerald-600 font-bold">100 mm</span>
-                        </div>
-                        <input type="range" id="model-width" min="30" max="250" step="5" value="100" class="w-full accent-emerald-600 cursor-pointer">
                     </div>
                 </div>
             </div>
@@ -1377,7 +1372,7 @@
         function renderShapedArabicToOffscreenCanvas(text, fontFamily, isBold, extraStroke) {
             // Gunakan shaping Arab asli pelayar (Unicode/OpenType). Jangan tukar ke
             // Presentation Forms secara manual kerana ia memutuskan ligatur dan harakat.
-            const scale = 3; // supersampling 3x: kontur lebih rapat dan lengkung lebih licin
+            const scale = 2; // supersampling 2x: lebih pantas, masih tajam: kontur lebih rapat dan lengkung lebih licin
             const fontSize = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * scale;
             const fontWeight = isBold ? '700' : '400';
             const fontSpec = `${fontWeight} ${fontSize}px '${fontFamily}', 'Amiri', 'Noto Naskh Arabic', serif`;
@@ -1586,7 +1581,7 @@
             if (cacheKey === vectorCacheKey && vectorCacheValue) return vectorCacheValue;
             try {
                 const weight = state.isBold ? '700' : '400';
-                const size = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * 3;
+                const size = Math.max(2, Math.min(300, Number(state.textSize) || 36)) * 4 * 2;
                 if (document.fonts) {
                     try { await document.fonts.load(`${weight} ${size}px \"${state.fontFamily}\"`); } catch (fontErr) { console.warn('Font load warning:', fontErr); }
                     await document.fonts.ready;
@@ -1617,11 +1612,14 @@
         // =========================================================================
         // 5. PAPARAN 2D (SVG & PNG)
         // =========================================================================
+        let previewRenderSequence = 0;
         async function render2DPreview() {
+            const renderSequence = ++previewRenderSequence;
             try {
                 const sourceEl = document.getElementById(state.activeTarget === 'jawi' ? 'jawi-output' : 'arab-output');
                 const text = (sourceEl && sourceEl.value.trim()) ? sourceEl.value.trim() : 'سلامت داتڠ';
                 const vecData = await buildVectorData(text);
+                if (renderSequence !== previewRenderSequence) return;
                 state.currentSvgPathData = vecData.pathData;
                 state.currentSvgViewBox = vecData.viewBox;
                 const { x, y, width, height } = vecData.viewBox;
@@ -1715,7 +1713,7 @@
             const cleanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)}"><path d="${state.currentSvgPathData}" /></svg>`;
             const loader = new THREE.SVGLoader();
             const parsed = loader.parse(cleanSvg);
-            const targetWidthMm = state.modelWidth;
+            const targetWidthMm = 100; // skala eksport tetap untuk SVG dan STL
             const safeWidth = Math.max(10, width);
             const scaleFactor = targetWidthMm / safeWidth;
             const meshConfig = getNozzleMeshSegments(state.nozzleMm);
@@ -1740,12 +1738,10 @@
                 for (const shape of shapes) {
                     const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
                     geometry.scale(scaleFactor, -scaleFactor, 1);
-                    const cleanGeom = geometry.index ? geometry.toNonIndexed() : geometry;
-                    if (cleanGeom !== geometry) {
-                        geometry.dispose();
-                    }
-                    cleanGeom.computeVertexNormals();
-                    const mesh = new THREE.Mesh(cleanGeom, material);
+                    // Kekalkan indexed geometry: jauh lebih ringan daripada toNonIndexed,
+                    // dan normals dikira untuk permukaan yang lebih kemas.
+                    geometry.computeVertexNormals();
+                    const mesh = new THREE.Mesh(geometry, material);
                     group.add(mesh);
                 }
             }
@@ -1816,9 +1812,9 @@
                 }
                 const canvas = document.getElementById('export-png-canvas');
                 const { width, height } = state.currentSvgViewBox;
-                const exportScale = 4;
-                const pxWidth = Math.min(12000, Math.max(1200, Math.round(width * exportScale)));
-                const pxHeight = Math.min(12000, Math.max(480, Math.round(height * exportScale)));
+                const exportScale = 5;
+                const pxWidth = Math.min(10000, Math.max(1200, Math.round(width * exportScale)));
+                const pxHeight = Math.min(10000, Math.max(480, Math.round(height * exportScale)));
                 canvas.width = pxWidth;
                 canvas.height = pxHeight;
                 const ctx = canvas.getContext('2d');
@@ -1866,13 +1862,13 @@
                     throw new Error('Tiada kontur SVG yang sah. Sila tunggu pratonton siap dan cuba lagi.');
                 }
 
-                const modelWidth = Math.max(1, Number(state.modelWidth) || 100);
+                const modelWidth = 100; // lebar eksport tetap; kawalan saiz model dibuang seperti diminta
                 const modelHeight = modelWidth * vb.height / vb.width;
                 const safeColor = /^#[0-9a-f]{3,8}$/i.test(state.textColor) ? state.textColor : '#000000';
-                const svg = `<?xml version="1.0" encoding="UTF-8"?>\\n` +
-                    `<svg xmlns="http://www.w3.org/2000/svg" width="${modelWidth.toFixed(3)}mm" height="${modelHeight.toFixed(3)}mm" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" version="1.1">\\n` +
-                    `<title>Jawi Arabic Studio - ${state.activeTarget}</title>\\n` +
-                    `<path d="${pathData}" fill="${safeColor}" fill-rule="evenodd" stroke="none"/>\\n` +
+                const svg = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="${modelWidth.toFixed(3)}mm" height="${modelHeight.toFixed(3)}mm" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" version="1.1">\n` +
+                    `<title>Jawi Arabic Studio - ${state.activeTarget}</title>\n` +
+                    `<path d="${pathData}" fill="${safeColor}" fill-rule="evenodd" stroke="none"/>\n` +
                     `</svg>`;
                 const blob = new Blob([new TextEncoder().encode(svg)], { type: 'image/svg+xml;charset=utf-8' });
                 triggerBlobDownload(blob, `jawi-arab-${state.activeTarget}-nozzle-${state.nozzleMm}.svg`);
@@ -1910,7 +1906,7 @@
                 showToast('STL berjaya dijana. Sila semak mesh dalam slicer sebelum cetakan.', 'success');
             } catch (err) {
                 console.error('Export STL error:', err);
-                showToast('Ralat semasa mengeksport STL.', 'error');
+                showToast(err.message || 'Ralat semasa mengeksport STL.', 'error');
             }
         }
 
@@ -2102,13 +2098,7 @@
         });
 
         document.getElementById('text-size').addEventListener('change', (e) => {
-            const value = Math.max(2, Math.min(300, parseInt(e.target.value, 10) || 36));
-            state.textSize = value; e.target.value = value; refreshStudioPreviews();
-        });
-        document.getElementById('text-size').addEventListener('input', (e) => {
-            const value = Math.max(2, Math.min(300, parseInt(e.target.value, 10) || 36));
-            state.textSize = value;
-            e.target.value = value;
+            state.textSize = Math.max(8, Math.min(300, parseInt(e.target.value, 10) || 36));
             refreshStudioPreviews();
         });
 
